@@ -75,7 +75,7 @@ const extId = await (async () => {
 	await p.goto("chrome://extensions");
 	const id = await p.evaluate(async () => {
 		const all = await chrome.management.getAll();
-		return all.find((e: { name: string }) => e.name === "Spam Filter for X")?.id as string | undefined;
+		return all.find((e: { name: string }) => e.name === "Clearfeed for X")?.id as string | undefined;
 	});
 	await p.close();
 	return id ?? sw?.url().split("/")[2];

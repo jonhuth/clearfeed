@@ -250,7 +250,7 @@ export function scorePost(input: ScoreInput, predict = inferLocalModel): Verdict
 		});
 
 	const t = THRESHOLDS[input.sensitivity ?? "balanced"];
-	if (input.localAiEnabled !== false) {
+	if (input.localAiEnabled !== false && input.feedback !== "fine") {
 		const prediction = predict(input.post, a, input.personalWeights, now);
 		if (prediction.accepted && prediction.label !== "clean") {
 			const id = prediction.label;

@@ -3,6 +3,7 @@
 
 import type { Place } from "../core/country";
 import type { Verdict } from "../core/score";
+import { CF_FONT, categoryOf, cfVars } from "./theme";
 
 export interface MenuModel {
 	handle: string;
@@ -31,50 +32,59 @@ export type MenuAction =
 const CSS = `
 :host{all:initial}
 .scrim{position:fixed;inset:0;z-index:2147483646}
-.menu{position:fixed;z-index:2147483647;width:min(300px,calc(100vw - 24px));max-height:min(70vh,520px);overflow:auto;
-  box-sizing:border-box;padding:6px;border-radius:14px;background:var(--bg);color:var(--fg);
-  box-shadow:0 8px 28px rgba(0,0,0,.28),0 0 0 1px var(--line);font:14px/1.35 -apple-system,system-ui,sans-serif}
-.head{padding:8px 10px 6px}
-.title{font-weight:700}
-.sub{color:var(--muted);font-size:12px;margin-top:2px}
-.why{margin:4px 10px 6px;padding:0;list-style:none;font-size:12px;color:var(--muted)}
-.why li{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
-.why b{font-weight:600;color:var(--fg)}
-.sep{height:1px;background:var(--line);margin:4px 2px}
-button.item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;
+.menu{position:fixed;z-index:2147483647;width:min(312px,calc(100vw - 24px));max-height:min(72vh,540px);overflow:auto;
+  box-sizing:border-box;padding:6px;border-radius:16px;background:var(--cf-surface);color:var(--cf-fg);
+  box-shadow:var(--cf-shadow);font:14px/1.4 ${CF_FONT};-webkit-font-smoothing:antialiased;
+  animation:cf-pop .16s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:thin}
+@keyframes cf-pop{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+.head{display:flex;align-items:flex-start;gap:10px;padding:10px 10px 6px}
+.head-copy{flex:1;min-width:0}
+.title{font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--cf-muted);font-size:12px;margin-top:2px}
+.cat{flex:0 0 auto;display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;
+  font-size:11.5px;font-weight:650;font-variant-numeric:tabular-nums;background:var(--cf-hover);color:var(--cf-muted)}
+.cat[data-tone=amber]{background:var(--cf-amber-soft);color:var(--cf-amber)}
+.cat[data-tone=teal]{background:var(--cf-accent-soft);color:var(--cf-accent)}
+.cat[data-tone=coral]{background:var(--cf-coral-soft);color:var(--cf-coral)}
+.why{margin:4px 6px 8px;padding:8px 10px;list-style:none;font-size:12px;color:var(--cf-muted);
+  border-radius:10px;background:var(--cf-inset);box-shadow:inset 0 0 0 1px var(--cf-line)}
+.why-k{margin:0 0 4px;color:var(--cf-faint);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.why li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.why b{font-weight:600;color:var(--cf-fg);font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11.5px}
+.sep{height:1px;background:var(--cf-line);margin:4px 4px}
+button.item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:42px;
   padding:8px 10px;border-radius:10px;cursor:pointer}
-button.item:hover,button.item:focus-visible{background:var(--hover)}
+button.item:hover,button.item:focus-visible{background:var(--cf-hover)}
+button.item:focus-visible{box-shadow:inset 0 0 0 1.5px var(--cf-accent-line)}
 .ico{width:20px;text-align:center}
-.on{margin-left:auto;color:#1d9bf0;font-weight:700}
-.votes{display:flex;gap:6px;padding:4px 6px 6px}
-.votes button{all:unset;box-sizing:border-box;flex:1;text-align:center;padding:8px 6px;border-radius:10px;border:1px solid var(--line);cursor:pointer;font-weight:600;font-size:13px}
-.votes button:hover,.votes button:focus-visible{background:var(--hover)}
-.votes button[aria-pressed=true]{border-color:#1d9bf0;color:#1d9bf0;background:rgba(29,155,240,.1)}
-.word{display:flex;gap:6px;padding:6px 10px}
-.word input{flex:1;min-width:0;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
-.word button{all:unset;padding:7px 12px;border-radius:999px;background:#1d9bf0;color:#fff;font-weight:650;cursor:pointer}
-.mirror{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:12px;color:var(--muted)}
-.switch{all:unset;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;cursor:pointer}
-.switch[aria-checked=true]{background:#1d9bf0}
-.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.on{margin-left:auto;color:var(--cf-accent);font-weight:700}
+.votes{display:flex;gap:6px;padding:2px 4px 6px}
+.votes button{all:unset;box-sizing:border-box;flex:1;text-align:center;min-height:40px;padding:10px 6px;border-radius:11px;
+  background:var(--cf-inset);box-shadow:inset 0 0 0 1px var(--cf-line);cursor:pointer;font-weight:600;font-size:13px}
+.votes button:hover,.votes button:focus-visible{background:var(--cf-hover);box-shadow:inset 0 0 0 1px var(--cf-line-strong)}
+.votes button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--cf-accent-line);color:var(--cf-accent);background:var(--cf-accent-soft)}
+.word{display:flex;gap:6px;padding:6px 6px}
+.word input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--cf-line-strong);background:var(--cf-inset);color:inherit;font:inherit;font-size:13px}
+.word input:focus{outline:2px solid var(--cf-accent-line);outline-offset:0}
+.word button{all:unset;padding:8px 14px;border-radius:10px;background:var(--cf-accent);color:var(--cf-accent-ink);font-weight:650;font-size:13px;cursor:pointer}
+.mirror{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 6px;font-size:12px;color:var(--cf-muted)}
+.switch{all:unset;width:36px;height:22px;border-radius:11px;background:var(--cf-line-strong);position:relative;cursor:pointer;transition:background .18s}
+.switch[aria-checked=true]{background:var(--cf-accent)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .18s}
 .switch[aria-checked=true]::after{transform:translateX(14px)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;display:flex;gap:14px;align-items:center;
-  padding:10px 16px;border-radius:999px;background:#1d9bf0;color:#fff;font:600 14px/1 -apple-system,system-ui,sans-serif;
-  box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
-.toast button{all:unset;cursor:pointer;text-decoration:underline}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483647;display:flex;gap:12px;align-items:center;
+  padding:10px 10px 10px 14px;border-radius:14px;background:var(--cf-glass);color:var(--cf-fg);font:600 14px/1.2 ${CF_FONT};
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--cf-shadow);max-width:calc(100vw - 32px);
+  animation:cf-toast .22s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cf-toast{from{opacity:0;transform:translate(-50%,8px)}}
+.toast::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--cf-accent);box-shadow:0 0 10px var(--cf-accent)}
+.toast button{all:unset;cursor:pointer;padding:6px 10px;border-radius:9px;color:var(--cf-accent);background:var(--cf-accent-soft);font-weight:650}
 `;
 
-function themeVars(): string {
-	const bg = getComputedStyle(document.body).backgroundColor;
-	const dark = (() => {
-		const m = bg.match(/\d+/g)?.map(Number);
-		return m && m.length >= 3
-			? (m[0]! + m[1]! + m[2]!) / 3 < 128
-			: matchMedia("(prefers-color-scheme: dark)").matches;
-	})();
-	return dark
-		? `--bg:#16181c;--fg:#e7e9ea;--muted:#8b98a5;--line:#2f3336;--hover:rgba(231,233,234,.08)`
-		: `--bg:#fff;--fg:#0f1419;--muted:#536471;--line:#eff3f4;--hover:rgba(15,20,25,.06)`;
+// A bar's 👍/👎 asks the next openMenu call to vote instead of opening (same action + undo toast).
+let queuedVote: "fine" | "spam" | null = null;
+export function queueVote(vote: "fine" | "spam"): void {
+	queuedVote = vote;
 }
 
 let host: HTMLElement | null = null;
@@ -99,6 +109,12 @@ export function closeMenu(): void {
 
 export function openMenu(anchor: HTMLElement, m: MenuModel, act: (a: MenuAction) => void): void {
 	closeMenu();
+	if (queuedVote) {
+		const vote = queuedVote;
+		queuedVote = null;
+		act({ type: "vote", vote: m.vote === vote ? null : vote });
+		return;
+	}
 	const r = shadow();
 	const scrim = document.createElement("div");
 	scrim.className = "scrim";
@@ -106,7 +122,7 @@ export function openMenu(anchor: HTMLElement, m: MenuModel, act: (a: MenuAction)
 	const menu = document.createElement("div");
 	menu.className = "menu";
 	menu.setAttribute("role", "menu");
-	menu.setAttribute("style", themeVars());
+	menu.setAttribute("style", cfVars());
 	menu.addEventListener("keydown", (e) => {
 		if (e.key === "Escape") closeMenu();
 		if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -134,13 +150,28 @@ export function openMenu(anchor: HTMLElement, m: MenuModel, act: (a: MenuAction)
 			`${m.verdict.label === "trusted" ? "Trusted" : m.verdict.label === "farm" ? "Farm" : "Slop"} · score ${m.verdict.score}`,
 		);
 	sub.textContent = parts.join(" · ") || "No signals";
-	head.append(title, sub);
+	const copy = document.createElement("div");
+	copy.className = "head-copy";
+	copy.append(title, sub);
+	head.append(copy);
+	const cat = categoryOf(m.verdict, m.mutedBy ?? (m.isMuted ? "account" : null));
+	if (cat) {
+		const pill = document.createElement("span");
+		pill.className = "cat";
+		pill.dataset.tone = cat.tone;
+		pill.textContent = cat.text;
+		head.append(pill);
+	}
 	menu.append(head);
 
 	const reasons = (m.verdict?.signals ?? []).filter((s) => s.weight !== 0).slice(0, 5);
 	if (reasons.length) {
 		const why = document.createElement("ul");
 		why.className = "why";
+		const k = document.createElement("li");
+		k.className = "why-k";
+		k.textContent = "Why";
+		why.append(k);
 		for (const s of reasons) {
 			const li = document.createElement("li");
 			const t = document.createElement("span");
@@ -282,6 +313,7 @@ export function toast(text: string, undo?: () => void): void {
 	if (toastTimer) clearTimeout(toastTimer);
 	const t = document.createElement("div");
 	t.className = "toast";
+	t.setAttribute("style", cfVars());
 	t.setAttribute("role", "status");
 	const s = document.createElement("span");
 	s.textContent = text;

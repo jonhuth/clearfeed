@@ -3,340 +3,575 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Spam Filter for X</title>
+  <meta name="color-scheme" content="dark light">
+  <title>Clearfeed</title>
   <style>
+    /* Clearfeed design system — midnight slate + glacier teal (dark default). */
     :root {
-      --bg: #ffffff;
-      --bg-elevated: #f7f9f9;
-      --fg: #0f1419;
-      --muted: #536471;
-      --border: #eff3f4;
-      --border-strong: #cfd9de;
-      --primary: #1d9bf0;
-      --primary-hover: #1a8cd8;
-      --primary-soft: rgba(29, 155, 240, 0.12);
-      --danger: #f4212e;
-      --radius: 10px;
-      --radius-pill: 999px;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color-scheme: dark;
+      --bg: #0B1218;
+      --surface: #111B24;
+      --surface-2: #16222D;
+      --inset: #0E171F;
+      --line: rgba(148, 163, 184, 0.14);
+      --line-strong: rgba(148, 163, 184, 0.26);
+      --fg: #F1F5F9;
+      --muted: #94A3B8;
+      --faint: #64748B;
+      --accent: #2DD4BF;
+      --accent-ink: #042F2E;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-line: rgba(45, 212, 191, 0.34);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --coral: #FB7185;
+      --coral-soft: rgba(251, 113, 133, 0.14);
+      --knob: #F1F5F9;
+      --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.28);
+      --radius: 12px;
+      --radius-sm: 9px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
     }
-
-    @media (prefers-color-scheme: dark) {
+    @media (prefers-color-scheme: light) {
       :root {
-        --bg: #15202b;
-        --bg-elevated: #1e2732;
-        --fg: #e7e9ea;
-        --muted: #8b98a5;
-        --border: #2f3336;
-        --border-strong: #536471;
-        --primary-soft: rgba(29, 155, 240, 0.2);
+        color-scheme: light;
+        --bg: #F8FAFC;
+        --surface: #FFFFFF;
+        --surface-2: #F1F5F9;
+        --inset: #F1F5F9;
+        --line: rgba(15, 23, 42, 0.09);
+        --line-strong: rgba(15, 23, 42, 0.18);
+        --fg: #0F172A;
+        --muted: #475569;
+        --faint: #94A3B8;
+        --accent: #0F766E;
+        --accent-ink: #FFFFFF;
+        --accent-soft: rgba(15, 118, 110, 0.09);
+        --accent-line: rgba(15, 118, 110, 0.3);
+        --amber: #B45309;
+        --amber-soft: rgba(217, 119, 6, 0.1);
+        --coral: #E11D48;
+        --coral-soft: rgba(225, 29, 72, 0.08);
+        --knob: #FFFFFF;
+        --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
       }
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-
+    html { background: var(--bg); }
     body {
-      width: 340px;
-      max-height: 560px;
+      width: 360px;
+      max-height: 600px;
       overflow-y: auto;
       margin: 0;
-      padding: 14px 16px 16px;
       color: var(--fg);
       background: var(--bg);
-      font: 13px/1.4 var(--font);
+      font: 13px/1.45 var(--font);
       -webkit-font-smoothing: antialiased;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) transparent;
     }
-
-    h1, h2, p { margin: 0; }
+    h1, h2, h3, p { margin: 0; }
     button, input { font: inherit; color: inherit; }
+    .num, .tnum { font-variant-numeric: tabular-nums; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    .header { margin-bottom: 12px; }
-    .title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
-    .subtitle { margin-top: 2px; color: var(--muted); font-size: 12px; }
+    /* ── Header ── */
+    .top {
+      position: sticky; top: 0; z-index: 5;
+      padding: 14px 16px 10px;
+      background: linear-gradient(var(--bg) 78%, transparent);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 28px; height: 28px; border-radius: 7px; flex: 0 0 auto; box-shadow: 0 0 0 1px var(--line); }
+    .brand-copy { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .wordmark { font-size: 16px; font-weight: 680; letter-spacing: -0.015em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent);
+      font-size: 10.5px; font-weight: 600; letter-spacing: .01em; white-space: nowrap;
+    }
+    .pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
+    /* ── Segmented tabs ── */
     .tabs {
-      display: flex;
-      margin-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+      margin-top: 12px; padding: 3px; border-radius: 11px;
+      background: var(--inset); border: 1px solid var(--line);
     }
     .tab {
-      flex: 1;
-      padding: 8px 4px;
-      border: 0;
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1px;
-      color: var(--muted);
-      background: transparent;
-      font-weight: 600;
-      cursor: pointer;
+      min-height: 30px; padding: 0 4px; border: 0; border-radius: 8px;
+      color: var(--muted); background: transparent;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: background .15s, color .15s;
     }
-    .tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--primary); }
-    .tab:focus-visible, button:focus-visible, input:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
-    }
+    .tab:hover { color: var(--fg); }
+    .tab[aria-selected="true"] { color: var(--fg); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line-strong) inset; }
 
+    main { padding: 2px 16px 0; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
 
-    .stack { display: flex; flex-direction: column; gap: 12px; }
-
-    .hint {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: var(--radius);
-      background: var(--primary-soft);
-      color: var(--fg);
-      font-size: 12px;
+    body.off main .tab-panel:not(#tab-lists):not(#tab-receipt) .card,
+    body.off main .tab-panel:not(#tab-lists):not(#tab-receipt) .group { opacity: .5; }
+    .paused-note {
+      display: none; padding: 9px 12px; border-radius: var(--radius);
+      border: 1px dashed var(--line-strong); color: var(--muted); font-size: 12px;
     }
-    .hint p { flex: 1; }
-    .hint[hidden] { display: none; }
+    body.off .paused-note { display: block; }
 
+    /* ── Cards / rows ── */
+    .group-label {
+      margin: 6px 2px 0; color: var(--faint);
+      font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase;
+    }
+    .card {
+      border-radius: var(--radius); background: var(--surface);
+      border: 1px solid var(--line); box-shadow: var(--shadow);
+    }
+    .card > .row + .row, .card > .row + .sub, .card > .sub + .row { border-top: 1px solid var(--line); }
+    .card > .row + .sub { padding-top: 12px; }
+    .card > .sub + .sub { padding-top: 4px; }
     .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: var(--radius);
-      background: var(--bg-elevated);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 48px; padding: 9px 12px;
     }
-    .row-copy { min-width: 0; }
-    .row-label { font-weight: 600; }
-    .meta { color: var(--muted); font-size: 12px; }
+    .row-copy { min-width: 0; flex: 1; }
+    .row-label { font-weight: 600; font-size: 13px; }
+    .meta { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
     .row .meta { margin-top: 1px; }
+    .sub { padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .sub-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .sub-label { color: var(--muted); font-size: 11.5px; font-weight: 600; }
 
+    /* Switch */
     .switch {
-      position: relative;
-      width: 42px;
-      height: 24px;
-      flex: 0 0 auto;
-      padding: 0;
-      border: 0;
-      border-radius: 12px;
-      background: var(--border-strong);
-      cursor: pointer;
+      position: relative; width: 40px; height: 24px; flex: 0 0 auto;
+      padding: 0; border: 0; border-radius: 12px; cursor: pointer;
+      background: var(--line-strong); transition: background .18s;
     }
-    .switch[aria-checked="true"] { background: var(--primary); }
+    .switch[aria-checked="true"] { background: var(--accent); }
     .switch::after {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
-      transition: transform 0.15s ease;
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--knob);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .18s cubic-bezier(.3, .7, .4, 1);
     }
-    .switch[aria-checked="true"]::after { transform: translateX(18px); }
+    .switch[aria-checked="true"]::after { transform: translateX(16px); }
+    .switch.power { width: 44px; height: 26px; border-radius: 13px; }
+    .switch.power::after { width: 20px; height: 20px; }
+    .switch.power[aria-checked="true"]::after { transform: translateX(18px); }
 
-    .section-label {
-      margin: 0 0 6px;
-      font-size: 12px;
-      font-weight: 700;
+    /* Segmented control */
+    .seg {
+      display: flex; gap: 2px; padding: 2px; border-radius: 9px;
+      background: var(--inset); border: 1px solid var(--line);
     }
-
-    .list { display: flex; flex-direction: column; gap: 6px; }
-    .list-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      background: var(--bg-elevated);
+    .seg button {
+      flex: 1; min-height: 28px; padding: 0 6px; border: 0; border-radius: 7px;
+      background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums;
     }
-    .empty { color: var(--muted); font-size: 12px; }
+    .seg button:hover { color: var(--fg); }
+    .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); box-shadow: 0 0 0 1px var(--line-strong) inset; }
+    .seg.accent button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 1px var(--accent-line) inset; }
 
-    .icon-btn {
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      color: var(--muted);
-      background: transparent;
-      cursor: pointer;
-      font-size: 16px;
-      line-height: 1;
-    }
-    .icon-btn:hover { color: var(--danger); }
+    /* Category dots */
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+    .dot.amber { background: var(--amber); }
+    .dot.teal { background: var(--accent); }
+    .dot.muted { background: var(--muted); }
+    .dot.coral { background: var(--coral); }
 
-    .input-row { display: flex; gap: 8px; margin-top: 8px; }
+    /* Inputs & buttons */
     .input {
-      min-width: 0;
-      flex: 1;
-      padding: 8px 10px;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      background: var(--bg);
+      width: 100%; min-height: 34px; padding: 7px 10px;
+      border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+      background: var(--inset); font-size: 12.5px;
     }
-    .input::placeholder { color: var(--muted); }
-
+    .input::placeholder { color: var(--faint); }
+    .input[aria-invalid="true"] { border-color: var(--coral); }
     .btn {
-      padding: 8px 12px;
-      border: 0;
-      border-radius: var(--radius-pill);
-      color: #fff;
-      background: var(--primary);
-      font-weight: 650;
-      cursor: pointer;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px;
+      color: var(--accent-ink); background: var(--accent);
+      font-weight: 650; cursor: pointer; white-space: nowrap;
+      transition: filter .15s, transform .1s;
     }
-    .btn:hover { background: var(--primary-hover); }
-    .btn--ghost {
-      color: var(--fg);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-    }
-    .btn--ghost:hover { background: var(--border); }
-    .btn-row { display: flex; gap: 8px; }
-    .btn-row .btn { flex: 1; }
-
+    .btn:hover { filter: brightness(1.06); }
+    .btn:active { transform: translateY(1px); }
+    .btn--ghost { color: var(--fg); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line) inset; }
+    .btn--block { width: 100%; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip {
-      padding: 4px 8px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-pill);
-      background: var(--bg-elevated);
-      font-size: 12px;
-      cursor: pointer;
+      min-height: 28px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--line-strong); background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 550; cursor: pointer; font-variant-numeric: tabular-nums;
     }
-    .chip:hover { border-color: var(--primary); color: var(--primary); }
-
-    .status {
-      min-height: 0;
-      margin: 0;
-      color: var(--muted);
-      font-size: 12px;
-    }
+    .chip:hover { color: var(--fg); border-color: var(--accent-line); }
+    .chip[aria-pressed="true"] { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+    .status { color: var(--muted); font-size: 12px; }
     .status:empty { display: none; }
+    .icon-btn {
+      width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%;
+      color: var(--muted); background: transparent; cursor: pointer; font-size: 16px; line-height: 1;
+    }
+    .icon-btn:hover { color: var(--fg); background: var(--surface-2); }
 
-    .toggles { display: flex; flex-direction: column; gap: 6px; }
-  
-    .seg { display: flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--border); }
-    .seg button { flex: 1; padding: 5px 6px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
-    .seg button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field-head { display: flex; justify-content: space-between; align-items: baseline; }
-    .chip[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
-    details.list-group { border-radius: var(--radius); background: var(--bg-elevated); }
-    details.list-group summary { display: flex; justify-content: space-between; padding: 10px 12px; cursor: pointer; font-weight: 600; list-style: none; }
-    details.list-group summary::-webkit-details-marker { display: none; }
-    details.list-group summary .count { color: var(--muted); font-weight: 500; }
-    details.list-group .body { padding: 0 12px 10px; display: flex; flex-direction: column; gap: 6px; }
-    details.list-group .list-row { background: var(--bg); }
-    :root { --lm-fg: var(--fg); --lm-muted: var(--muted); --lm-line: var(--border-strong); --lm-row: var(--bg-elevated); --lm-accent: var(--primary); --lm-max: 230px; }
-    #focus-toggles { display: flex; flex-direction: column; gap: 12px; }
-    .footer { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; }
-    .link { border: 0; background: none; color: var(--muted); cursor: pointer; text-decoration: underline; padding: 0; font-size: 12px; }
+    .hint {
+      display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 10px 12px;
+      border-radius: var(--radius); background: var(--accent-soft);
+      border: 1px solid var(--accent-line); font-size: 12px;
+    }
+    .hint p { flex: 1; }
+
+    /* ── Calm hero ── */
+    .hero {
+      position: relative; overflow: hidden; padding: 14px;
+      border-radius: 14px; border: 1px solid var(--accent-line);
+      background:
+        radial-gradient(120% 140% at 100% 0%, var(--accent-soft), transparent 60%),
+        var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .hero-kicker { color: var(--accent); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .hero-title { margin-top: 3px; font-size: 15px; font-weight: 680; letter-spacing: -.01em; }
+    .hero-status { margin-top: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .hero-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .hero-actions .btn { flex: 1; }
+    .hero-actions .btn--ghost { flex: 0 0 auto; }
+    .hero-stats { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .stat-pill {
+      padding: 2px 8px; border-radius: 999px; background: var(--inset);
+      border: 1px solid var(--line); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums;
+    }
+    .stat-pill b { color: var(--fg); font-weight: 650; }
+    .stat-pill.on { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+
+    /* ── Collapsible groups (declutter) ── */
+    #focus-toggles { display: flex; flex-direction: column; gap: 8px; }
+    details.group {
+      border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
+    }
+    details.group > summary {
+      display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px;
+      cursor: pointer; list-style: none; font-weight: 600; user-select: none;
+    }
+    details.group > summary::-webkit-details-marker { display: none; }
+    details.group > summary::after {
+      content: ""; width: 7px; height: 7px; margin-left: 4px;
+      border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+      transform: rotate(-45deg); transition: transform .15s;
+    }
+    details.group[open] > summary::after { transform: rotate(45deg); }
+    details.group > summary .count { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
+    details.group > summary .count.on { color: var(--accent); }
+    details.group .row { border-top: 1px solid var(--line); min-height: 44px; }
+
+    /* ── Lists tab (shared listsUI) ── */
+    :root { --lm-fg: var(--fg); --lm-muted: var(--muted); --lm-line: var(--line-strong); --lm-row: var(--surface); --lm-accent: var(--accent); --lm-max: 230px; }
+    #lists { padding: 12px; }
+    #lists .lm-tab[aria-selected="true"] { color: var(--accent-ink); }
+    #lists .lm-btn { color: var(--accent-ink); }
+    #lists .lm-add textarea, #lists .lm-search { background: var(--inset); }
+    #lists .lm-row { border: 1px solid var(--line); }
+    #lists .lm-tab .n { font-variant-numeric: tabular-nums; }
+
+    /* ── Weekly Sanity Receipt ── */
+    .receipt-wrap { padding: 4px 2px 2px; }
+    .receipt {
+      position: relative; padding: 18px 18px 16px;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 3px, rgba(148,163,184,.025) 3px 4px),
+        linear-gradient(180deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--line-strong);
+      border-radius: 6px 6px 2px 2px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.32), 0 0 0 1px rgba(45,212,191,.05);
+      font-variant-numeric: tabular-nums;
+    }
+    /* Tear-off edge */
+    .receipt::after {
+      content: ""; position: absolute; left: -1px; right: -1px; bottom: -7px; height: 8px;
+      background:
+        linear-gradient(-45deg, transparent 5px, var(--surface) 0) 0 0 / 10px 8px repeat-x,
+        linear-gradient(45deg, transparent 5px, var(--surface) 0) 0 0 / 10px 8px repeat-x;
+    }
+    .r-head { display: flex; align-items: center; gap: 10px; }
+    .r-head img { width: 22px; height: 22px; border-radius: 6px; }
+    .r-brand { font-weight: 700; letter-spacing: -.01em; }
+    .r-sub { margin-left: auto; color: var(--muted); font: 10.5px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+    .r-title { margin-top: 14px; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+    .r-range { margin-top: 2px; color: var(--muted); font: 11px var(--mono); }
+    .r-rule { margin: 12px 0; border: 0; border-top: 1px dashed var(--line-strong); }
+    .r-lines { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .r-line { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
+    .r-line .lbl { color: var(--fg); white-space: nowrap; }
+    .r-line .lead { flex: 1; min-width: 12px; border-bottom: 1px dotted var(--line-strong); transform: translateY(-3px); }
+    .r-line .val { font: 600 12.5px var(--mono); font-variant-numeric: tabular-nums; }
+    .r-total { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+    .r-total .val { font: 700 15px var(--mono); }
+    .r-hero {
+      margin-top: 12px; padding: 12px; border-radius: 8px; text-align: center;
+      background: var(--accent-soft); border: 1px solid var(--accent-line);
+    }
+    .r-hero .k { color: var(--accent); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .r-hero .v { margin-top: 2px; font: 700 26px/1.15 var(--mono); letter-spacing: -.02em; color: var(--fg); }
+    .r-hero .s { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .r-foot { margin-top: 12px; text-align: center; color: var(--faint); font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .r-barcode {
+      height: 22px; margin: 10px auto 0; width: 70%; opacity: .5;
+      background: repeating-linear-gradient(90deg, var(--fg) 0 1px, transparent 1px 3px, var(--fg) 3px 5px, transparent 5px 6px, var(--fg) 6px 7px, transparent 7px 10px);
+    }
+    .receipt-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    /* ── Footer ── */
+    .footer {
+      margin: 14px 16px 0; padding: 10px 0 14px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      color: var(--faint); font-size: 11px;
+    }
+    .link { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 2px 0; font-size: 11px; }
+    .link:hover { color: var(--fg); text-decoration: underline; }
   </style>
 </head>
 <body>
-  <header class="header">
-    <h1 class="title">Spam Filter for X</h1>
-    <p class="subtitle">Hide bots, slop, countries, and clutter — all on this device</p>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="28" height="28">
+      <div class="brand-copy">
+        <h1 class="wordmark">Clearfeed</h1>
+        <span class="pill" title="Everything runs locally. Nothing leaves your device.">100% On-Device</span>
+      </div>
+      <span id="enabled-label" hidden>Clearfeed on</span>
+      <button class="switch power" id="enabled-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="enabled-label" title="Turn Clearfeed on or off"></button>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Clearfeed settings">
+      <button class="tab" id="tab-btn-layout" type="button" role="tab" aria-selected="true" aria-controls="tab-layout" data-tab="layout">Sanity</button>
+      <button class="tab" id="tab-btn-filter" type="button" role="tab" aria-selected="false" aria-controls="tab-filter" data-tab="filter" tabindex="-1">Filter</button>
+      <button class="tab" id="tab-btn-lists" type="button" role="tab" aria-selected="false" aria-controls="tab-lists" data-tab="lists" tabindex="-1">Lists</button>
+      <button class="tab" id="tab-btn-receipt" type="button" role="tab" aria-selected="false" aria-controls="tab-receipt" data-tab="receipt" tabindex="-1">Receipt</button>
+    </nav>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Spam Filter settings">
-    <button class="tab" id="tab-btn-filter" type="button" role="tab" aria-selected="true" aria-controls="tab-filter" data-tab="filter">Filter</button>
-    <button class="tab" id="tab-btn-lists" type="button" role="tab" aria-selected="false" aria-controls="tab-lists" data-tab="lists" tabindex="-1">Lists</button>
-    <button class="tab" id="tab-btn-layout" type="button" role="tab" aria-selected="false" aria-controls="tab-layout" data-tab="layout" tabindex="-1">Layout</button>
-  </nav>
-
   <main>
-    <div class="tab-panel active" id="tab-filter" role="tabpanel" aria-labelledby="tab-btn-filter">
+    <!-- ── Sanity ── -->
+    <div class="tab-panel active" id="tab-layout" role="tabpanel" aria-labelledby="tab-btn-layout">
       <div class="stack">
+        <div class="paused-note">Clearfeed is paused. Flip the switch above to resume.</div>
         <div class="hint" id="onboarding">
-          <p>Use x.com in Safari (not the X app) and allow this site. Tap any flag or badge on a post for one-tap mute, block, or hide.</p>
+          <p>Use x.com in Safari (not the X app) and allow this site. Tap any flag or badge on a post for one-tap mute, block, or feedback.</p>
           <button class="icon-btn" id="onboarding-dismiss" type="button" aria-label="Dismiss">×</button>
         </div>
 
-        <div class="row">
-          <div class="row-copy">
-            <div class="row-label" id="enabled-label">Filtering on</div>
-            <div class="meta">People you follow are never scored</div>
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-kicker">Anti-dopamine</div>
+          <h2 class="hero-title" id="hero-title">Calm your feed in one tap</h2>
+          <p class="hero-status" id="calm-status" aria-live="polite"></p>
+          <div class="hero-stats" id="hero-stats"></div>
+          <div class="hero-actions">
+            <button class="btn" id="calm-enable" type="button">Apply Calm Preset</button>
+            <button class="btn btn--ghost" id="calm-disable" type="button">Reset</button>
           </div>
-          <button class="switch" id="enabled-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="enabled-label"></button>
-        </div>
-
-        <div class="field">
-          <div class="field-head"><span class="row-label">Farm accounts</span><span class="meta">bots, spam bait</span></div>
-          <div class="seg" role="group" aria-label="Farm accounts" data-setting="farmAction">
-            <button type="button" data-value="hide">Hide</button><button type="button" data-value="collapse">Collapse</button><button type="button" data-value="label">Label</button><button type="button" data-value="off">Off</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="field-head"><span class="row-label">Low-quality replies</span><span class="meta">AI-style, generic, copy-paste</span></div>
-          <div class="seg" role="group" aria-label="Low-quality replies" data-setting="slopAction">
-            <button type="button" data-value="hide">Hide</button><button type="button" data-value="collapse">Collapse</button><button type="button" data-value="label">Label</button><button type="button" data-value="off">Off</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="field-head"><span class="row-label">Strictness</span></div>
-          <div class="seg" role="group" aria-label="Strictness" data-setting="sensitivity">
-            <button type="button" data-value="relaxed">Relaxed</button><button type="button" data-value="balanced">Balanced</button><button type="button" data-value="strict">Strict</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="field-head"><span class="row-label">My regions</span><span class="meta">never counted as off-region</span></div>
-          <div class="chips" id="home-blocs"></div>
-        </div>
-
-        <div class="row">
-          <div class="row-copy">
-            <div class="row-label" id="flags-label">Show flags</div>
-            <div class="meta">Where X says the account is based</div>
-          </div>
-          <button class="switch" id="flags-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="flags-label"></button>
-        </div>
-
-        <section id="quick-section" hidden>
-          <h2 class="section-label">Seen on your timeline — tap to hide</h2>
-          <div class="chips" id="quick-countries"></div>
         </section>
-      </div>
-    </div>
 
-    <div class="tab-panel" id="tab-lists" role="tabpanel" aria-labelledby="tab-btn-lists" hidden>
-      <button class="btn btn--ghost" id="open-manager" type="button" style="width:100%;margin-bottom:10px">Open manager on this page (⌥M)</button>
-      <p class="status" id="manager-status" aria-live="polite"></p>
-      <div id="lists"></div>
-      <div class="row" style="margin-top:12px">
-        <div class="row-copy">
-          <div class="row-label" id="sync-label">Sync with X</div>
-          <div class="meta" id="sync-status" aria-live="polite">Muted words, mutes and blocks match X both ways</div>
+        <h2 class="group-label">Feed limits</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label" id="finite-label">Finite Feed</div>
+              <div class="meta">A gentle stop after a set number of posts</div>
+            </div>
+            <button class="switch" id="finite-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="finite-label" data-bool="finiteFeedEnabled"></button>
+          </div>
+          <div class="sub" id="finite-limit-wrap">
+            <div class="sub-head"><span class="sub-label">Pause after</span><span class="meta">posts</span></div>
+            <div class="seg accent" role="group" aria-label="Finite feed limit" data-setting="finiteFeedLimit" data-type="number">
+              <button type="button" data-value="20">20</button><button type="button" data-value="35">35</button><button type="button" data-value="50">50</button><button type="button" data-value="75">75</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label">Default Home Tab</div>
+              <div class="meta">Skip the algorithmic For you</div>
+            </div>
+          </div>
+          <div class="sub">
+            <div class="seg accent" role="group" aria-label="Default home tab" data-setting="defaultHomeTab">
+              <button type="button" data-value="off">Off</button><button type="button" data-value="following">Following</button><button type="button" data-value="list">List</button>
+            </div>
+            <div id="list-url-wrap" hidden>
+              <input class="input" id="list-url" type="url" inputmode="url" placeholder="https://x.com/i/lists/123…" aria-label="Default list URL" spellcheck="false" autocomplete="off">
+              <p class="status" id="list-url-status" aria-live="polite"></p>
+            </div>
+          </div>
         </div>
-        <button class="switch" id="sync-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sync-label"></button>
-      </div>
-      <button class="btn btn--ghost" id="sync-now" type="button" style="width:100%;margin-top:8px">Sync now</button>
+
+        <h2 class="group-label">Reading</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label" id="vanity-label">Vanity Metric Blindness</div>
+              <div class="meta">Hide likes, views and reposts until hover</div>
+            </div>
+            <button class="switch" id="vanity-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="vanity-label" data-bool="hideVanityMetrics"></button>
+          </div>
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label" id="signal-label">High-Signal Replies</div>
+              <div class="meta">Pin the author and people you follow</div>
+            </div>
+            <button class="switch" id="signal-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="signal-label" data-bool="highSignalReplies"></button>
+          </div>
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label" id="reader-label">Clean Thread Reader</div>
+              <div class="meta">One tap to read a thread without noise</div>
+            </div>
+            <button class="switch" id="reader-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="reader-label" data-bool="threadReaderEnabled"></button>
+          </div>
+        </div>
+
+        <h2 class="group-label">Distractions</h2>
+        <div id="focus-toggles"></div>
       </div>
     </div>
 
-    <div class="tab-panel" id="tab-layout" role="tabpanel" aria-labelledby="tab-btn-layout" hidden>
+    <!-- ── Filter ── -->
+    <div class="tab-panel" id="tab-filter" role="tabpanel" aria-labelledby="tab-btn-filter" hidden>
       <div class="stack">
-        <div class="btn-row">
-          <button class="btn" id="calm-enable" type="button">Calm home</button>
-          <button class="btn btn--ghost" id="calm-disable" type="button">Reset</button>
+        <div class="paused-note">Clearfeed is paused. Flip the switch above to resume.</div>
+        <div class="card">
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label" id="ai-label">On-Device AI</div>
+              <div class="meta">A tiny local model. People you follow are never scored.</div>
+            </div>
+            <button class="switch" id="ai-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="ai-label" data-bool="localAiEnabled"></button>
+          </div>
+          <div class="sub">
+            <div class="sub-head"><span class="row-label"><i class="dot amber"></i>Ragebait</span></div>
+            <div class="seg" role="group" aria-label="Ragebait" data-setting="ragebaitAction">
+              <button type="button" data-value="off">Off</button><button type="button" data-value="label">Label</button><button type="button" data-value="collapse">Collapse</button><button type="button" data-value="hide">Hide</button>
+            </div>
+          </div>
+          <div class="sub">
+            <div class="sub-head"><span class="row-label"><i class="dot muted"></i>Engagement Bait</span></div>
+            <div class="seg" role="group" aria-label="Engagement bait" data-setting="engagementAction">
+              <button type="button" data-value="off">Off</button><button type="button" data-value="label">Label</button><button type="button" data-value="collapse">Collapse</button><button type="button" data-value="hide">Hide</button>
+            </div>
+          </div>
+          <div class="sub">
+            <div class="sub-head"><span class="row-label"><i class="dot teal"></i>AI Slop</span><span class="meta">generic, copy-paste</span></div>
+            <div class="seg" role="group" aria-label="AI slop" data-setting="slopAction">
+              <button type="button" data-value="off">Off</button><button type="button" data-value="label">Label</button><button type="button" data-value="collapse">Collapse</button><button type="button" data-value="hide">Hide</button>
+            </div>
+          </div>
+          <div class="sub">
+            <div class="sub-head"><span class="row-label"><i class="dot coral"></i>Farm / Bot</span><span class="meta">spam accounts</span></div>
+            <div class="seg" role="group" aria-label="Farm accounts" data-setting="farmAction">
+              <button type="button" data-value="off">Off</button><button type="button" data-value="label">Label</button><button type="button" data-value="collapse">Collapse</button><button type="button" data-value="hide">Hide</button>
+            </div>
+          </div>
         </div>
-        <p class="status" id="calm-status" aria-live="polite"></p>
-        <div class="toggles" id="focus-toggles"></div>
+
+        <h2 class="group-label">Sensitivity</h2>
+        <div class="card">
+          <div class="sub" style="padding-top:12px">
+            <div class="seg accent" role="group" aria-label="Sensitivity" data-setting="sensitivity">
+              <button type="button" data-value="relaxed">Relaxed</button><button type="button" data-value="balanced">Balanced</button><button type="button" data-value="strict">Strict</button>
+            </div>
+            <p class="meta" id="sensitivity-note"></p>
+          </div>
+        </div>
+
+        <h2 class="group-label">Country</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label" id="flags-label">Country Flags</div>
+              <div class="meta">Where X says the account is based</div>
+            </div>
+            <button class="switch" id="flags-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="flags-label"></button>
+          </div>
+          <div class="sub">
+            <div class="sub-head"><span class="sub-label">Home regions</span><span class="meta">never counted as off-region</span></div>
+            <div class="chips" id="home-blocs"></div>
+          </div>
+          <div class="sub" id="quick-section" hidden>
+            <div class="sub-head"><span class="sub-label">Seen on your timeline</span><span class="meta">tap to hide</span></div>
+            <div class="chips" id="quick-countries"></div>
+          </div>
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label">About cache</div>
+              <div class="meta tnum" id="footer-stats">No accounts located yet</div>
+            </div>
+            <button class="btn btn--ghost" id="clear-cache" type="button" style="min-height:30px;font-size:12px">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Lists ── -->
+    <div class="tab-panel" id="tab-lists" role="tabpanel" aria-labelledby="tab-btn-lists" hidden>
+      <div class="stack">
+        <button class="btn btn--ghost btn--block" id="open-manager" type="button">Open manager on this page <span class="meta">⌥M</span></button>
+        <p class="status" id="manager-status" aria-live="polite"></p>
+        <div class="card" id="lists"></div>
+        <div class="card">
+          <div class="row">
+            <div class="row-copy">
+              <div class="row-label" id="sync-label">Sync with X</div>
+              <div class="meta" id="sync-status" aria-live="polite">Muted words, mutes and blocks match X both ways</div>
+            </div>
+            <button class="switch" id="sync-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sync-label"></button>
+          </div>
+          <div class="sub">
+            <button class="btn btn--ghost btn--block" id="sync-now" type="button">Sync now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Receipt ── -->
+    <div class="tab-panel" id="tab-receipt" role="tabpanel" aria-labelledby="tab-btn-receipt" hidden>
+      <div class="receipt-wrap">
+        <article class="receipt" id="receipt" aria-label="Weekly Sanity Receipt">
+          <div class="r-head">
+            <img src="icons/icon48.png" alt="" width="22" height="22">
+            <span class="r-brand">Clearfeed</span>
+            <span class="r-sub">No. <span id="r-no">0000</span></span>
+          </div>
+          <div class="r-title">Weekly Sanity Receipt</div>
+          <div class="r-range" id="r-range"></div>
+          <hr class="r-rule">
+          <ul class="r-lines" id="r-lines"></ul>
+          <hr class="r-rule">
+          <div class="r-total"><span>Total filtered</span><span class="val" id="r-total">0</span></div>
+          <div class="r-hero">
+            <div class="k">Time reclaimed</div>
+            <div class="v" id="r-time">0 min</div>
+            <div class="s" id="r-seen"></div>
+          </div>
+          <div class="r-barcode" aria-hidden="true"></div>
+          <div class="r-foot">100% On-Device · Zero Tracking</div>
+        </article>
+        <div class="receipt-actions">
+          <button class="btn btn--block" id="copy-receipt" type="button">Copy Summary</button>
+          <p class="status" id="copy-status" aria-live="polite" style="text-align:center"></p>
+        </div>
       </div>
     </div>
   </main>
 
   <footer class="footer">
-    <span id="footer-stats"></span>
+    <span>Local only · no servers</span>
     <span>
-      <button class="link" id="export-feedback" type="button">Export feedback</button> ·
-      <button class="link" id="clear-cache" type="button">Clear cache</button>
+      <button class="link" id="export-feedback" type="button">Export feedback</button>
     </span>
   </footer>
 

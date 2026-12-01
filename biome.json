@@ -6,7 +6,14 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["src/**", "test/**", "scripts/**", "!src/content/focus.js", "!test/fixtures"]
+		"includes": [
+			"src/**",
+			"test/**",
+			"scripts/**",
+			"!src/content/focus.js",
+			"!src/core/modelWeights.json",
+			"!test/fixtures"
+		]
 	},
 	"formatter": {
 		"enabled": true,

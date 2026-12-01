@@ -1,41 +1,29 @@
 # Clearfeed model export contract
 
-The runtime imports `src/core/modelWeights.json` at build time. The bundled bootstrap uses four hand-set hidden units and a strong clean prior. Its confidence values come from softmax over illustrative logits. They have no empirical calibration. The training worker replaces this file with a validated export.
+The runtime imports `src/core/modelWeights.json` at build time. The bundled v1 artifact is a calibrated int8 neural student distilled from `ModernBERT-base` on Beast (RTX 5090) via `ml/train_distill.py` (~178 kB JSON, zero network I/O, exact Python-to-TypeScript parity verified against `ml/artifacts/inferenceFixtures.json`).
 
 | JSON field | v1 value or shape |
 | --- | --- |
 | `version` | Integer `1` |
-| `vocabHashBuckets` | Positive integer B |
-| `ngramConfig` | `{"charMin":3,"charMax":5,"wordMin":1,"wordMax":2}` |
-| `structuralFeatureNames` | Ordered, unique subset of the feature names below. Length S |
-| `layer1` | `{weights, scales, bias}`. H × (B + S) signed integers in a flat output-major array. H positive float scales and H float biases |
-| `layer2` | Same object. 5 × H output-major weights, five positive scales and five biases |
-| `classThresholds` | Object keyed by all five exact class names, each a finite probability in [0, 1] |
+| `feature_version` | `"clearfeed-fnv1a-utf8-v1"` |
+| `hash_buckets` | `2048` (power-of-two signed hashing buckets) |
+| `structural_features` | Exact ordered list of 16 structural feature names below |
+| `labels` | `["clean", "ai_slop", "ragebait", "engagement_farm", "spam_bot"]` |
+| `thresholds` | `[null, t_ai_slop, t_ragebait, t_engagement_farm, t_spam_bot]` calibrated probabilities in `[0, 1]` |
+| `layer1` | `{shape: [64, 2064], scale, weights_b64, bias}` — output-major signed int8 base64 tensor |
+| `layer2` | `{shape: [5, 64], scale, weights_b64, bias}` — output-major signed int8 base64 tensor |
 
-Use signed int8 weights in [-128, 127], zero point zero. For output row j, compute `scale[j] * dot(int8_row[j], input) + bias[j]`. Apply ReLU after layer 1, then softmax after layer 2. Output row order is `clean`, `ai_slop`, `ragebait`, `engagement_farm`, `spam_bot`. A winning class reaches its threshold using a greater-than-or-equal comparison.
+Use signed int8 weights in `[-127, 127]`, zero point zero. For output row `j`, compute `scale * dot(int8_row[j], input) + bias[j]`. Apply ReLU after layer 1, then softmax after layer 2. Non-clean classes compete by raw probability after clearing their own calibrated threshold (`>= thresholds[i]` with `thresholds[i] < 1`); otherwise the prediction is `clean`.
 
-## Lexical projection
+## Lexical projection (`clearfeed-fnv1a-utf8-v1`)
 
-Take the first 512 UTF-16 code units of the raw text, normalize NFKC and lowercase using Unicode default case conversion. Enumerate character n-grams of three through five Unicode code points over the whole normalized string, including spaces and punctuation. Extract maximal runs of Unicode Letters, Numbers or underscore for words. Emit every word and every adjacent pair with one ASCII space between the two words. Hash UTF-8 bytes including the prefix `c:` for character grams or `w:` for word grams. Use FNV-1a with initial state 2166136261, multiplier 16777619, wrapping to unsigned 32 bits after every byte. The index is `hash % B`. Set each hit to 1, including collisions. Append structural values at indices B through B + S − 1.
+Normalize `\r\n` and `\r` to `\n`, lowercase per Unicode code point (avoiding contextual final-sigma drift between Python and JavaScript), collapse explicit Unicode whitespace runs to a single ASCII space, and trim edge spaces. Extract word tokens (`[\p{L}\p{M}\p{N}_]+`), emitting unigrams (`w:<tok>`) and bigrams (`w2:<t1> <t2>`), plus code-point character n-grams of lengths 3–5 (`c:<gram>`) over `^<canonical>$`. Hash UTF-8 bytes with unsigned 32-bit FNV-1a (`2166136261` / `16777619`). Map `bucket = hash & (B - 1)` and signed increment `sign = (hash & 0x80000000) ? -1 : 1`. L2-normalize non-zero bucket counts and cast each entry to IEEE-754 float32 (`Math.fround`). Append non-zero float32 structural values at indices `B .. B + 15`.
 
-At B = 101, input `Ａé 🧵!` activates buckets 7, 13, 18, 31, 53 and 61. Input `a b` activates 43, 80, 84 and 88.
+## Structural columns (16 features)
 
-## Structural columns
+Matches `ml/verify_inference.py` and `extractStructuralFeatures(post, account?)` in `src/core/localModel.ts`:
 
-The feature extractor uses the raw 512-code-unit prefix. The exported `extractStructuralFeatures(post, account?, now?)` in `src/core/localModel.ts` is the reference for the hook expressions and missing-value handling. Each feature ranges from zero through one for valid X counts. Missing metadata contributes zero.
-
-| Name | Value |
-| --- | --- |
-| `capsRatio` | ASCII uppercase divided by ASCII letters |
-| `exclamationDensity`, `questionDensity` | ASCII mark count × 20 divided by text length, capped at 1 |
-| `threadHook` | Thread opener, numbered thread or thread emoji |
-| `emojiDensity` | Extended pictograph count × 8 divided by text length, capped at 1 |
-| `aiHook`, `rageHook`, `engagementHook`, `repostHook`, `spamHook` | Binary phrase matches |
-| `quoteDunk` | Quoted post with a disparaging phrase |
-| `followerShare` | Followers / max(1, followers + following), a bounded follower-to-following ratio |
-| `accountAgeYears` | Age as a fraction of five 365.25-day years, clamped to [0, 1] |
-| `isReply` | Presence of an in-reply-to post ID |
-| `blueReplyEngagementShare` | For a blue-verified author's reply, replies received / max(1, replies received + likes). Other posts contribute zero |
+`log1p_char_len`, `uppercase_ratio`, `exclamation_count`, `question_count`, `emoji_count`, `hashtag_count`, `mention_count`, `has_thread_cue`, `has_dm_cta`, `has_ai_opener`, `line_break_density`, `is_reply`, `has_link`, `log1p_followers`, `follow_ratio`, `blue_verified`.
 
 ## Runtime and taste
 

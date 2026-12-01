@@ -1,0 +1,53 @@
+{
+  "seed": 1729,
+  "splits": {
+    "calibration": {
+      "labels": {
+        "ai_slop": 262,
+        "clean": 1097,
+        "engagement_farm": 261,
+        "ragebait": 262,
+        "spam_bot": 262
+      },
+      "programmatic_families": 258,
+      "provider_rows": 143,
+      "rows": 2144,
+      "sha256": "c508439fd4a7e0199f816a0d0ffc1cd5032d1b2cff5e11db88ec2d38b2c1a4b0"
+    },
+    "eval": {
+      "labels": {
+        "ai_slop": 62,
+        "clean": 325,
+        "engagement_farm": 62,
+        "ragebait": 62,
+        "spam_bot": 62
+      },
+      "programmatic_families": 126,
+      "provider_rows": 40,
+      "rows": 573,
+      "sha256": "73def8add41ad45e5dd6516b93ed2e745c006af6353200090de3ac8dc753bb35"
+    },
+    "train": {
+      "labels": {
+        "ai_slop": 686,
+        "clean": 1680,
+        "engagement_farm": 686,
+        "ragebait": 686,
+        "spam_bot": 686
+      },
+      "programmatic_families": 210,
+      "provider_rows": 324,
+      "rows": 4424,
+      "sha256": "02b155af1986a401058f48163e454c648f6feefb6dc31f37768f101f87932516"
+    },
+    "unlabeled": {
+      "labels": {
+        "unlabeled": 1500
+      },
+      "programmatic_families": 0,
+      "provider_rows": 0,
+      "rows": 1500,
+      "sha256": "b05dfe36be504adac4b5d984dbf770c1f8798d566183e7d0e24e0d111a106f06"
+    }
+  }
+}
