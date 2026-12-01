@@ -130,7 +130,7 @@ export function aboutAccount(handle: string) {
 	};
 }
 
-export function page(): string {
+export function page(timeline = posts): string {
 	let y = 0;
 	const cell = (inner: string, h = 120) => {
 		const out = `<div data-testid="cellInnerDiv" style="transform:translateY(${y}px)">${inner}</div>`;
@@ -164,7 +164,7 @@ export function page(): string {
     <a href="/${p.user.handle}/status/${p.id}/analytics" aria-label="7,800 views">📊 7.8K</a>
   </div>
 </article>`);
-	const thread = posts.map(article).join("");
+	const thread = timeline.map(article).join("");
 	const discover =
 		cell(`<div style="padding:12px 16px"><h2 role="heading">Discover more</h2><span>Sourced from across X</span></div>`, 60) +
 		cell(`<article data-testid="tweet" role="article" style="padding:12px 16px"><div data-testid="User-Name"><a href="/viral_guy"><span>Viral Guy</span></a> <a href="/viral_guy">@viral_guy</a> <a href="/viral_guy/status/1900000000000000099"><time>2h</time></a></div><div data-testid="tweetText">Engagement bait from across X</div></article>`);

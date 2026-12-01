@@ -23,6 +23,7 @@ export type ListName = keyof Lists;
 
 export interface Settings {
 	localAiEnabled: boolean;
+	phishingAction: Action;
 	ragebaitAction: Action;
 	engagementAction: Action;
 	finiteFeedEnabled: boolean;
@@ -50,6 +51,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS = (): Settings => ({
 	enabled: true,
 	localAiEnabled: true,
+	phishingAction: "hide",
 	ragebaitAction: "collapse",
 	engagementAction: "collapse",
 	finiteFeedEnabled: false,
@@ -137,6 +139,10 @@ export function sanitize(raw: unknown): Settings {
 			r.defaultHomeTab === "following" || r.defaultHomeTab === "list" ? r.defaultHomeTab : "off",
 		defaultListUrl: sanitizeListUrl(r.defaultListUrl),
 		localAiEnabled: typeof r.localAiEnabled === "boolean" ? r.localAiEnabled : base.localAiEnabled,
+		phishingAction:
+			r.phishingAction && actions.includes(r.phishingAction)
+				? r.phishingAction
+				: base.phishingAction,
 		ragebaitAction:
 			r.ragebaitAction && actions.includes(r.ragebaitAction)
 				? r.ragebaitAction

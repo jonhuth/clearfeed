@@ -1,0 +1,50 @@
+{
+  "__typename": "Tweet",
+  "rest_id": "2104592151476043899",
+  "core": {
+    "user_results": {
+      "result": {
+        "__typename": "User",
+        "rest_id": "1599812345678901248",
+        "core": {
+          "name": "Priya Raman",
+          "screen_name": "priya_codes"
+        }
+      }
+    }
+  },
+  "legacy": {
+    "user_id_str": "1599812345678901248",
+    "full_text": "See the diff https://t.co/first …",
+    "entities": {
+      "urls": [
+        {
+          "url": "https://t.co/first",
+          "expanded_url": "https://github.com/example/patch/pull/6"
+        }
+      ]
+    }
+  },
+  "note_tweet": {
+    "note_tweet_results": {
+      "result": {
+        "text": "See the diff https://t.co/first or the docs https://t.co/second.",
+        "entity_set": {
+          "urls": [
+            {
+              "url": "https://t.co/first",
+              "expanded_url": "https://github.com/example/patch/pull/6"
+            },
+            {
+              "url": "https://t.co/second",
+              "expanded_url": "https://docs.example.org/migration?a=1&amp;b=2"
+            },
+            {
+              "url": "javascript:alert(1)"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

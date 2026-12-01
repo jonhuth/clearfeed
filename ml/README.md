@@ -139,6 +139,6 @@ dependencies. Keep the following synchronized with the TypeScript implementation
 
 ### Runtime integration
 
-`src/core/localModel.ts` and `src/core/modelWeights.json` implement this exact 16-feature
-signed-hash runtime contract and are verified against `ml/artifacts/inferenceFixtures.json`
-in `test/localModel.test.ts` (SHA-256 + `< 1e-12` probability parity across all fixtures).
+The v1 export and its reference fixtures are retained as the evaluation baseline.
+The extension now bundles Mini-Jev v2. See the [v2 training and verification
+workflow](v2/README.md) and the [current runtime contract](../docs/model-contract.md).

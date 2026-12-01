@@ -1,0 +1,129 @@
+{
+  "heads": [
+    "phishing_scam",
+    "spam_bot",
+    "ai_slop",
+    "engagement_bait",
+    "ragebait"
+  ],
+  "inputs": {
+    "openphish_feed.txt": "6bfe4a0cb8e8defbdee8aa52d2c43ba43437fd351b536cff4c7a869163692437",
+    "levelsio_usernames.txt": "d68357b31b820746f624f0af9409826eb5ae1c7ed11a7c92b27fc5c1e96b0f59",
+    "levelsio_removed_ids.txt": "b9a07266a7f061e41c6f209c4df625c0bf17964ebcea76d5926748638e3a4325",
+    "benign_links.tsv": "5eb811976b10b50da87b4c7791e30a947c176c3f80311f925a72992685284c20",
+    "scenarios.tsv": "7877302cc2095773d7b78f45deb62b54e35708f9a43715e3743ac0ac08824c8b"
+  },
+  "uci_archive_sha256": "1587ea43e58e82b14ff1f5425c88e17f8496bfcdb67a583dbff9eefaf9963ce3",
+  "frozen_v1": {
+    "train": "02b155af1986a401058f48163e454c648f6feefb6dc31f37768f101f87932516",
+    "calibration": "c508439fd4a7e0199f816a0d0ffc1cd5032d1b2cff5e11db88ec2d38b2c1a4b0",
+    "eval": "73def8add41ad45e5dd6516b93ed2e745c006af6353200090de3ac8dc753bb35"
+  },
+  "removed_ids_rows": 2097,
+  "overlap_rows_excluded": {
+    "eval": {
+      "duplicate_within_split": 277
+    },
+    "calibration": {
+      "duplicate_within_split": 277
+    },
+    "train": {
+      "tenant": 35,
+      "text": 1,
+      "duplicate_within_split": 1203
+    }
+  },
+  "splits": {
+    "train": {
+      "rows": 5498,
+      "clean": 1848,
+      "multi_label": 63,
+      "heads": {
+        "phishing_scam": 412,
+        "spam_bot": 1219,
+        "ai_slop": 698,
+        "engagement_bait": 698,
+        "ragebait": 686
+      },
+      "sources": {
+        "authored-builder-handle-control": 36,
+        "authored-v2-scenario": 126,
+        "curated-benign-link+authored-context": 114,
+        "levelsio-handle+authored-promo": 150,
+        "openphish-url+authored-context": 348,
+        "uci-sms-collection": 330,
+        "v1": 4099,
+        "v1:gemini-4-neon-low": 295
+      },
+      "url_identities": 219,
+      "families": 1061,
+      "sha256": "227a88f679b8d096edd46e0a6f7b8b6d78d4046c8cb33a54a217ed054dd7895c"
+    },
+    "calibration": {
+      "rows": 2694,
+      "clean": 1293,
+      "multi_label": 41,
+      "heads": {
+        "phishing_scam": 182,
+        "spam_bot": 451,
+        "ai_slop": 274,
+        "engagement_bait": 273,
+        "ragebait": 262
+      },
+      "sources": {
+        "authored-builder-handle-control": 36,
+        "authored-v2-scenario": 118,
+        "curated-benign-link+authored-context": 120,
+        "levelsio-handle+authored-promo": 150,
+        "openphish-url+authored-context": 126,
+        "v1": 2001,
+        "v1:gemini-4-neon-low": 143
+      },
+      "url_identities": 151,
+      "families": 523,
+      "sha256": "74d7a0a5805d9539bdce4eca924cf238830d57f9f118aa77d9e38cf6828f6543"
+    },
+    "eval": {
+      "rows": 1123,
+      "clean": 521,
+      "multi_label": 41,
+      "heads": {
+        "phishing_scam": 182,
+        "spam_bot": 251,
+        "ai_slop": 74,
+        "engagement_bait": 74,
+        "ragebait": 62
+      },
+      "sources": {
+        "authored-builder-handle-control": 36,
+        "authored-v2-scenario": 118,
+        "curated-benign-link+authored-context": 120,
+        "levelsio-handle+authored-promo": 150,
+        "openphish-url+authored-context": 126,
+        "v1": 533,
+        "v1:gemini-4-neon-low": 40
+      },
+      "url_identities": 97,
+      "families": 289,
+      "sha256": "fa4483928583a1459ebfe5d918e8ba08c2cc731eabe3921f7dd28f6f43a0f9d2"
+    },
+    "unlabeled": {
+      "rows": 650,
+      "clean": 0,
+      "multi_label": 0,
+      "heads": {
+        "phishing_scam": 0,
+        "spam_bot": 0,
+        "ai_slop": 0,
+        "engagement_bait": 0,
+        "ragebait": 0
+      },
+      "sources": {
+        "uci-sms-collection": 650
+      },
+      "url_identities": 0,
+      "families": 650,
+      "sha256": "47bfa7ce2bfcb2bbf1e81ff2965ac437f4774af98bc4e2ed52ade8c2cd88fc0b"
+    }
+  }
+}

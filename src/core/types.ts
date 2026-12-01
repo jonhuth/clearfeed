@@ -44,6 +44,8 @@ export interface Post {
 	authorId: string;
 	authorHandle: string;
 	text: string;
+	/** Link destinations from the post, expanded by X when available. */
+	urls?: string[];
 	lang?: string;
 	conversationId?: string;
 	inReplyToId?: string;

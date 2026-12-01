@@ -52,11 +52,11 @@ await ctx.route("https://x.com/**", async (route) => {
 	// Stateful fake of the user's X mutes/blocks (list + create/destroy).
 	const p = url.pathname;
 	const form = new URLSearchParams(route.request().postData() ?? "");
-	const users = (set: Set<string>) => ({ users: [...set].map((screen_name) => ({ screen_name })), next_cursor_str: "0" });
+	const accountList = (set: Set<string>) => ({ users: [...set].map((screen_name) => ({ screen_name })), next_cursor_str: "0" });
 	if (p === "/i/api/1.1/mutes/keywords/list.json")
 		return route.fulfill({ json: { muted_keywords: [...xState.words].map(([keyword, id]) => ({ keyword, id_str: id })) } });
-	if (p === "/i/api/1.1/mutes/users/list.json") return route.fulfill({ json: users(xState.muted) });
-	if (p === "/i/api/1.1/blocks/list.json") return route.fulfill({ json: users(xState.blocked) });
+	if (p === "/i/api/1.1/mutes/users/list.json") return route.fulfill({ json: accountList(xState.muted) });
+	if (p === "/i/api/1.1/blocks/list.json") return route.fulfill({ json: accountList(xState.blocked) });
 	if (p === "/i/api/1.1/mutes/keywords/create.json") xState.words.set(form.get("keyword")!, String(xState.nextId++));
 	if (p === "/i/api/1.1/mutes/keywords/destroy.json")
 		for (const [w, id] of xState.words) if (id === form.get("ids")) xState.words.delete(w);
@@ -65,6 +65,16 @@ await ctx.route("https://x.com/**", async (route) => {
 	if (p === "/i/api/1.1/blocks/create.json") xState.blocked.add(form.get("screen_name")!);
 	if (p === "/i/api/1.1/blocks/destroy.json") xState.blocked.delete(form.get("screen_name")!);
 	if (url.pathname.startsWith("/i/api/")) return route.fulfill({ status: 200, json: {} });
+	if (url.pathname === "/clearfeed-phishing-qa") {
+		return route.fulfill({
+			contentType: "text/html",
+			body: mockPage([{
+				id: "1900000000000000078",
+				user: { ...users.human!, handle: "claim_center", name: "Claim Center" },
+				text: "Verify your wallet now. Connect your wallet and sign this transaction: https://verify-wallet.example/claim/771",
+			}]),
+		});
+	}
 	return route.fulfill({ contentType: "text/html", body: mockPage() });
 });
 
@@ -203,10 +213,32 @@ check(Boolean(menuBox && menuBox.scroll <= menuBox.w), "no horizontal overflow o
 
 // Popup
 const popup = await ctx.newPage();
+popup.on("pageerror", (e) => errors.push(String(e)));
 await popup.setViewportSize({ width: 360, height: 640 });
+await popup.emulateMedia({ colorScheme: "dark" });
 await popup.goto(`chrome-extension://${extId}/popup.html`);
-await popup.waitForTimeout(300);
+await popup.getByRole("tab", { name: "Filter" }).click();
+const phishingGroup = popup.getByRole("group", { name: "Phishing / Scam" });
+const phishingHide = phishingGroup.getByRole("button", { name: "Hide" });
+const phishingLabel = phishingGroup.getByRole("button", { name: "Label" });
+await popup.waitForSelector('[data-setting="phishingAction"] [data-value="hide"][aria-pressed="true"]');
+check(await phishingHide.isVisible(), "phishing defaults to Hide in On-Device AI");
 await popup.screenshot({ path: join(out, "popup-filter.png"), fullPage: true });
+await phishingLabel.click();
+await popup.waitForSelector('[data-setting="phishingAction"] [data-value="label"][aria-pressed="true"]');
+await popup.reload();
+await popup.waitForSelector('[data-setting="phishingAction"] [data-value="label"][aria-pressed="true"]');
+check(await phishingLabel.isVisible(), "phishing action persists when reopening Filter");
+await phishingHide.click();
+await popup.waitForSelector('[data-setting="phishingAction"] [data-value="hide"][aria-pressed="true"]');
+await popup.getByRole("tab", { name: "Receipt" }).click();
+await popup.getByText("Phishing & scams hidden", { exact: true }).waitFor();
+check(await popup.getByText("Phishing & scams hidden", { exact: true }).isVisible(), "receipt shows phishing and scam count");
+const popupFits = await popup.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+check(popupFits, "receipt fits the narrow popup");
+await popup.screenshot({ path: join(out, "popup-receipt.png"), fullPage: true });
+await popup.getByRole("tab", { name: "Filter" }).click();
+await popup.getByRole("button", { name: "Export feedback (1)", exact: true }).waitFor();
 check(((await popup.locator("#export-feedback").textContent()) ?? "").includes("(1)"), "popup shows 1 vote ready to export");
 await popup.locator("#tab-btn-lists").click();
 await popup.waitForTimeout(100);
@@ -325,6 +357,41 @@ const fit = await tab.evaluate(() => {
 });
 check(Boolean(fit.right !== undefined && fit.left! >= 0 && fit.right! <= fit.w), "manager fits on mobile");
 await tab.keyboard.press("Escape");
+
+// Exercise the bundled model and the visual badge in a feed, outside the thread summary.
+const scamTab = await ctx.newPage();
+await scamTab.setViewportSize({ width: 1440, height: 900 });
+scamTab.on("pageerror", (e) => errors.push(String(e)));
+const externalRequests: string[] = [];
+scamTab.on("request", (request) => {
+	const url = new URL(request.url());
+	if (/^https?:$/.test(url.protocol) && !/(^|\.)(x\.com|twitter\.com|twimg\.com)$/.test(url.hostname))
+		externalRequests.push(url.hostname);
+});
+await scamTab.goto("https://x.com/clearfeed-phishing-qa");
+const scamPost = scamTab.locator('article:has(a[href="/claim_center"])');
+await scamTab.waitForSelector('article[data-sfx-state="hide"]:has(a[href="/claim_center"])', {
+	state: "attached",
+});
+check(!(await scamPost.isVisible()), "bundled model hides the phishing post by default");
+await popup.getByRole("tab", { name: "Receipt" }).click();
+const scamCount = popup.locator(".r-line", { hasText: "Phishing & scams hidden" })
+	.getByText("1", { exact: true });
+await scamCount.waitFor();
+check((await scamCount.textContent()) === "1", "auto-hide increments the weekly phishing receipt");
+await popup.screenshot({ path: join(out, "popup-phishing-receipt.png"), fullPage: true });
+await popup.getByRole("tab", { name: "Filter" }).click();
+await phishingLabel.click();
+const phishingBadge = scamPost.locator('.sfx-badge[data-tone="coral"]');
+await phishingBadge.waitFor();
+check(/^Phishing · \d\.\d{2}$/.test((await phishingBadge.textContent()) ?? ""), "phishing label shows coral confidence");
+await scamTab.screenshot({ path: join(out, "phishing-desktop.png") });
+await scamTab.setViewportSize({ width: 390, height: 844 });
+await scamTab.screenshot({ path: join(out, "phishing-mobile.png") });
+check(await phishingBadge.isVisible(), "phishing label remains visible on mobile");
+check(await scamTab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "phishing row fits on mobile");
+check(externalRequests.length === 0, "phishing classification opens no external destinations");
+await scamTab.close();
 
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
 await ctx.close();

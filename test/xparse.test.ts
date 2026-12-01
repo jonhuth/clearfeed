@@ -35,6 +35,7 @@ describe("parseGraphQL across X layouts", () => {
 
 			const ad = posts.find((p) => p.authorHandle === "acme_cloud")!;
 			expect(ad.promoted).toBe(true);
+			expect(ad.urls).toEqual(["https://acme.example.com/free"]);
 			expect(posts.find((p) => p.authorHandle === "priya_codes")!.promoted).toBeUndefined();
 		});
 	}
@@ -77,6 +78,15 @@ describe("parseGraphQL across X layouts", () => {
 			text: "hello",
 			inReplyToId: "8",
 		});
+	});
+
+	test("extracts expanded Note Tweet destinations once without replacing the text", async () => {
+		const { posts } = parseGraphQL(await fixture("tweet-note-urls.json"));
+		expect(posts[0]?.text).toContain("https://t.co/second");
+		expect(posts[0]?.urls).toEqual([
+			"https://github.com/example/patch/pull/6",
+			"https://docs.example.org/migration?a=1&b=2",
+		]);
 	});
 });
 

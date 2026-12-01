@@ -30,6 +30,7 @@ export interface TweetRef {
 	handle: string | null;
 	/** Text as rendered (fallback when the post wasn't intercepted). */
 	text: string;
+	urls: string[];
 }
 
 /** Status id of the article's own permalink (the one wrapping its <time>). */
@@ -57,11 +58,16 @@ export function handleOf(article: Element): string | null {
 }
 
 export function readTweet(el: HTMLElement): TweetRef {
+	const text = el.querySelector(SEL.tweetText);
+	const urls = [...(text?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [])]
+		.map((a) => a.getAttribute("href") ?? "")
+		.filter((href) => /^https?:\/\//i.test(href));
 	return {
 		el,
 		postId: postIdOf(el),
 		handle: handleOf(el),
-		text: el.querySelector(SEL.tweetText)?.textContent ?? "",
+		text: text?.textContent ?? "",
+		urls: [...new Set(urls)],
 	};
 }
 

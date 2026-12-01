@@ -1,4 +1,4 @@
-import type { Verdict } from "../core/score";
+import { isModelSignal, type ModelCategory, type Verdict } from "../core/score";
 
 // Clearfeed in-page design tokens. X picks its own theme (Default / Dim /
 // Lights out), so we follow the page background, not the OS preference.
@@ -82,7 +82,8 @@ export interface Category {
 	scored: boolean;
 }
 
-const MODEL_CATEGORY: Record<string, [string, Tone]> = {
+const MODEL_CATEGORY: Record<ModelCategory, [string, Tone]> = {
+	phishing_scam: ["Phishing", "coral"],
 	ragebait: ["Ragebait", "amber"],
 	ai_slop: ["AI slop", "teal"],
 	engagement_farm: ["Engagement bait", "slate"],
@@ -90,14 +91,19 @@ const MODEL_CATEGORY: Record<string, [string, Tone]> = {
 };
 
 /** Explainable category for a post: the model's class (with confidence) or the rule label. */
-export function categoryOf(verdict: Verdict | null, muted: string | null): Category | null {
+export function categoryOf(
+	verdict: Verdict | null,
+	muted: string | null,
+	category?: ModelCategory,
+): Category | null {
 	if (muted) return { text: "Muted", tone: "slate", scored: false };
 	if (!verdict || (verdict.label !== "slop" && verdict.label !== "farm")) return null;
-	const model = verdict.signals.find((s) => Object.hasOwn(MODEL_CATEGORY, s.id));
+	const model = verdict.signals
+		.filter(isModelSignal)
+		.find((signal) => category === undefined || signal.id === category);
 	if (model) {
-		const [name, tone] = MODEL_CATEGORY[model.id]!;
-		const conf = model.reason.match(/\((\d?\.\d+)\)\s*$/)?.[1];
-		return { text: conf ? `${name} · ${conf}` : name, tone, scored: true };
+		const [name, tone] = MODEL_CATEGORY[model.id];
+		return { text: `${name} · ${model.confidence.toFixed(2)}`, tone, scored: true };
 	}
 	return verdict.label === "farm"
 		? { text: "Farm", tone: "coral", scored: true }

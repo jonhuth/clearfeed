@@ -3,7 +3,7 @@
 // Finite Feed pause card and the Clean Thread Reader.
 
 import type { Place } from "../core/country";
-import type { Verdict } from "../core/score";
+import type { ModelCategory, Verdict } from "../core/score";
 import { initCalmUI } from "./calm";
 import { chipAnchor } from "./dom";
 import { queueVote } from "./menu";
@@ -95,6 +95,7 @@ export interface ChipModel {
 	loading: boolean;
 	masked: boolean;
 	verdict: Verdict | null;
+	modelCategory?: ModelCategory;
 	muted: string | null;
 	showFlag: boolean;
 	showBadge: boolean;
@@ -112,7 +113,7 @@ export function renderChips(
 	model: ChipModel,
 	onTap: (anchor: HTMLElement) => void,
 ): void {
-	const cat = model.showBadge ? categoryOf(model.verdict, model.muted) : null;
+	const cat = model.showBadge ? categoryOf(model.verdict, model.muted, model.modelCategory) : null;
 	// The collapsed bar reads this to show the same explainable pill.
 	if (cat) {
 		article.dataset.cfCat = cat.text;
@@ -140,6 +141,7 @@ export function renderChips(
 		model.loading,
 		model.masked,
 		cat?.text,
+		cat?.tone,
 		model.showFlag,
 		tag,
 	]);
@@ -186,6 +188,7 @@ export function renderChips(
 		const badge = make("sfx-badge", cat.text, `${cat.text} — why and options`);
 		badge.dataset.label = label;
 		badge.dataset.tone = cat.tone;
+		if (model.modelCategory && !model.muted) badge.dataset.category = model.modelCategory;
 		host.append(badge);
 	}
 	if (tag) {

@@ -1,40 +1,94 @@
-# Clearfeed model export contract
+# Clearfeed Mini-Jev v2 model contract
 
-The runtime imports `src/core/modelWeights.json` at build time. The bundled v1 artifact is a calibrated int8 neural student distilled from `ModernBERT-base` on Beast (RTX 5090) via `ml/train_distill.py` (~178 kB JSON, zero network I/O, exact Python-to-TypeScript parity verified against `ml/artifacts/inferenceFixtures.json`).
+Clearfeed imports `src/core/modelWeights.json` at build time. It is a byte-for-byte
+copy of `ml/v2/artifacts/modelWeights.json`. Inference is synchronous, uses typed
+arrays and ordinary JavaScript, and performs no I/O. The extension derives URL
+features from post text and X's expanded URL metadata. It never resolves or opens
+those destinations for classification.
 
-| JSON field | v1 value or shape |
+| JSON field | Value or shape |
 | --- | --- |
-| `version` | Integer `1` |
-| `feature_version` | `"clearfeed-fnv1a-utf8-v1"` |
-| `hash_buckets` | `2048` (power-of-two signed hashing buckets) |
-| `structural_features` | Exact ordered list of 16 structural feature names below |
-| `labels` | `["clean", "ai_slop", "ragebait", "engagement_farm", "spam_bot"]` |
-| `thresholds` | `[null, t_ai_slop, t_ragebait, t_engagement_farm, t_spam_bot]` calibrated probabilities in `[0, 1]` |
-| `layer1` | `{shape: [64, 2064], scale, weights_b64, bias}` — output-major signed int8 base64 tensor |
-| `layer2` | `{shape: [5, 64], scale, weights_b64, bias}` — output-major signed int8 base64 tensor |
+| `version` | `2` |
+| `feature_version` | `"clearfeed-minijev-v2"` |
+| `hash_buckets` | `4096` |
+| `structural_features` | The 26 feature names in the order below |
+| `labels` | `["phishing_scam", "spam_bot", "ai_slop", "engagement_bait", "ragebait"]` |
+| `weight_bits` | `7` |
+| `layer1` | `{shape: [128, 4122], scale, weights_b64, bias}` |
+| `layer2` | `{shape: [5, 128], scale, weights_b64, bias}` |
+| `trees` | Two ensembles in phishing, spam order. Each tree is a flat array rooted at index 0. A node is a numeric leaf or `[featureIndex, cutoff, leftIndex, rightIndex]`. |
+| `temperatures`, `thresholds` | Five positive temperatures and five cutoffs in `[0, 1]`, both in head order |
 
-Use signed int8 weights in `[-127, 127]`, zero point zero. For output row `j`, compute `scale * dot(int8_row[j], input) + bias[j]`. Apply ReLU after layer 1, then softmax after layer 2. Non-clean classes compete by raw probability after clearing their own calibrated threshold (`>= thresholds[i]` with `thresholds[i] < 1`); otherwise the prediction is `clean`.
+Each dense layer stores output-major signed quantized weights. Pack each int8
+weight as a 7-bit two's-complement code, least-significant bit first, with zero
+padding in the last byte. Decode into int8 values. The layer output is
+`scale * dot(weights, input) + bias` with float64 accumulation. Apply ReLU to the
+first layer's outputs. Tree columns 0–25 are the float32 structural inputs.
+Columns 26–30 are the five pre-residual MLP logits. Nodes branch left when the
+value is at most the cutoff. Add each ensemble's leaves to its corresponding
+logit and divide each logit by its own temperature before applying sigmoid. A
+head triggers when its probability reaches its cutoff. A cutoff of 1 disables it.
 
-## Lexical projection (`clearfeed-fnv1a-utf8-v1`)
+## Input features
 
-Normalize `\r\n` and `\r` to `\n`, lowercase per Unicode code point (avoiding contextual final-sigma drift between Python and JavaScript), collapse explicit Unicode whitespace runs to a single ASCII space, and trim edge spaces. Extract word tokens (`[\p{L}\p{M}\p{N}_]+`), emitting unigrams (`w:<tok>`) and bigrams (`w2:<t1> <t2>`), plus code-point character n-grams of lengths 3–5 (`c:<gram>`) over `^<canonical>$`. Hash UTF-8 bytes with unsigned 32-bit FNV-1a (`2166136261` / `16777619`). Map `bucket = hash & (B - 1)` and signed increment `sign = (hash & 0x80000000) ? -1 : 1`. L2-normalize non-zero bucket counts and cast each entry to IEEE-754 float32 (`Math.fround`). Append non-zero float32 structural values at indices `B .. B + 15`.
+Normalize CRLF and CR to LF, lowercase per Unicode code point, collapse the
+explicit whitespace set in the reference to ASCII spaces, and trim edge spaces.
+Extract word tokens matching Unicode letters, marks, numbers, or underscore.
+Hash UTF-8 word unigrams (`w:<token>`), bigrams (`w2:<left> <right>`), and
+code-point character n-grams of lengths 3–5 (`c:<gram>`) over
+`^<canonical text>$`. Use FNV-1a with initialization `2166136261` and multiplier
+`16777619`. The low 12 bits select the bucket and bit 31 selects a negative
+contribution. Sum collisions, L2-normalize the lexical block, and emit populated
+float32 values in ascending index order.
 
-## Structural columns (16 features)
+Append these structural columns as float32 values at indices 4096–4121.
 
-Matches `ml/verify_inference.py` and `extractStructuralFeatures(post, account?)` in `src/core/localModel.ts`:
+1. `log1p_char_len`, `uppercase_ratio`, `exclamation_count`, `question_count`,
+   `emoji_count`, `hashtag_count`, `mention_count`, `has_thread_cue`,
+   `has_dm_cta`, `has_ai_opener`, `line_break_density`, `is_reply`,
+   `has_link`, `log1p_followers`, `follow_ratio`, `blue_verified`
+2. `has_shortener_url`, `has_suspicious_host`, `has_phish_lure`,
+   `has_crypto_scam_cta`, `has_support_impersonation_lure`, `url_count`,
+   `url_path_entropy`, `handle_bot_pattern`, `op_name_impersonation`,
+   `parent_echo_ratio`
 
-`log1p_char_len`, `uppercase_ratio`, `exclamation_count`, `question_count`, `emoji_count`, `hashtag_count`, `mention_count`, `has_thread_cue`, `has_dm_cta`, `has_ai_opener`, `line_break_density`, `is_reply`, `has_link`, `log1p_followers`, `follow_ratio`, `blue_verified`.
+The host feature detects features such as shared hosting, security terms and
+Punycode labels. Entropy is the maximum Shannon entropy across parsed URL paths
+and query strings after dropping separators. Expanded destinations replace
+visible transfer wrappers where available. The OP feature compares the
+normalized display names of different accounts in a reply. Parent echo uses
+Jaccard overlap over post and parent word sets. Missing thread or account context
+produces zero for the corresponding feature.
 
-## Runtime and taste
+`ml/v2/verify_inference.py` is the dependency-free reference. Parity fixtures
+pin the exact SHA-256 of the weight bytes, the SHA-256 of ascending little-endian
+`uint16` index and float32 value pairs, the five probabilities, the triggered
+heads, and the primary decision. Python and TypeScript compare probabilities
+at an absolute tolerance below `1e-12`.
 
-`inferLocalModel(post, account?, personalWeights?, now?)` returns `{label, confidence, accepted, probabilities}`. `compileLocalModel(weights)` validates and transposes the tensors once, then returns an inference function with the same signature. Inference uses synchronous arithmetic and performs no I/O.
+## Runtime and settings
 
-`TASTE_KEY` is `clearfeed_taste_v1`. `loadPersonalWeights()` reads the local head. `setTasteVote(handle, post, account, vote)` accepts `fine`, `spam` or null and returns the updated head. For a repeated handle the most recent vote replaces its contribution. Clearing the vote removes the contribution. Up to 64 local votes contribute normalized structural vectors, each scaled by ±0.25. The resulting clean-logit adjustment is capped at ±0.75. Stored taste vectors contain no post text. `sanitizePersonalWeights(value)` reconstructs the head after a storage-change event.
+`inferLocalModel(post, account?, personalWeights?, now?, context?)` returns
+`{label, confidence, accepted, probabilities, heads, triggers}`. A phishing
+trigger takes primary precedence. Among other triggers, the highest probability
+wins with ties resolved by head order. The primary adapter retains
+`engagement_farm` and projects the clean confidence as the product of the five
+head complements. This is a compatibility score. Per-head probabilities are
+independently calibrated and can sum to more than one.
 
-## Settings and receipt integration
+The `clearfeed_taste_v1` key retains existing 16-feature vote vectors. A new vote
+replaces that handle's previous vector, and clearing the vote retracts it. Up to
+64 votes contribute to a signed adjustment bounded at ±0.75 on the four
+non-phishing logits before temperature scaling. Taste votes store no post text.
+Use `sanitizePersonalWeights` after a storage change.
 
-Use `DEFAULT_SETTINGS()`, `sanitize(raw)`, `loadSettings()`, `saveSettings(next)` or `updateSettings(mutator)` from `src/shared/settings.ts`. The key is still `settings_v4`. The new defaults enable local AI, high-signal replies and the thread reader. Ragebait and engagement use `collapse`. Finite feed and vanity hiding start off. The feed limit starts at 35 and clamps to an integer from 10 through 200. The default home tab starts at `off`. The other options are `following` and `list`. The list URL starts empty and accepts an HTTPS x.com list permalink.
+Settings remain under `settings_v4`. Older settings acquire the default
+`phishingAction: "hide"` during sanitization. Explicit lists, followed and
+trusted accounts, and focal-post visibility retain precedence. Multiple
+triggered heads contribute explanations. The decision uses the strongest
+configured action with phishing first on a tie. Filter actions on ordinary
+thread replies use the existing expandable thread summary.
 
-From `src/shared/receipt.ts`, call `computeWeeklyReceipt(await loadReceipt(), Date.now())` for `{totals, minutesSaved}`. `RECEIPT_KEY` is `clearfeed_receipt_v1`. Subscribe to local storage changes for live updates. Buckets are keyed by UTC YYYY-MM-DD. Totals contain `slopHidden`, `ragebaitHidden`, `engagementHidden`, `farmsHidden`, `countryHidden`, `finitePauses` and `postsSeen`. Each filtered post counts once per document session. Estimated savings use six seconds per filtered post. The content runtime calls `recordReceipt(counter)` and batches writes through `flushReceipt()`.
-
-In the content script, listen on `window` for `clearfeed:finite-pause`. Event detail supplies `{seen, limit, unlock()}`. Call `unlock()` once to grant 15 additional unique posts. A late-mounted UI can call `getFinitePause()` from `src/content/focus.ts`. High-priority reply articles have `data-cf-priority="high"`.
+The weekly receipt under `clearfeed_receipt_v1` adds `phishingHidden`. It counts
+the category that supplied the actual hide, collapse, or fold once per post and
+includes the count in the copied summary and estimated time saved.

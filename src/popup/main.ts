@@ -116,6 +116,7 @@ for (const [id, key] of SWITCHES)
 type SegKey =
 	| "farmAction"
 	| "slopAction"
+	| "phishingAction"
 	| "ragebaitAction"
 	| "engagementAction"
 	| "sensitivity"
@@ -411,6 +412,7 @@ async function renderSyncStatus(): Promise<void> {
 // ── Receipt tab ───────────────────────────────────────────────────────────
 
 const RECEIPT_LINES = [
+	["phishingHidden", "Phishing & scams hidden"],
 	["slopHidden", "AI slop hidden"],
 	["ragebaitHidden", "Ragebait blocked"],
 	["engagementHidden", "Engagement bait filtered"],
@@ -429,7 +431,7 @@ function formatReclaimed(minutes: number): string {
 let receiptText = "";
 async function renderReceipt(): Promise<void> {
 	const now = Date.now();
-	const { totals, minutesSaved } = computeWeeklyReceipt(await loadReceipt(), now);
+	const { totals, filteredPosts, minutesSaved } = computeWeeklyReceipt(await loadReceipt(), now);
 	const fmt = (n: number) => n.toLocaleString();
 	$("r-lines").replaceChildren(
 		...RECEIPT_LINES.map(([key, label]) =>
@@ -442,13 +444,7 @@ async function renderReceipt(): Promise<void> {
 			),
 		),
 	);
-	const filtered =
-		totals.slopHidden +
-		totals.ragebaitHidden +
-		totals.engagementHidden +
-		totals.farmsHidden +
-		totals.countryHidden;
-	$("r-total").textContent = fmt(filtered);
+	$("r-total").textContent = fmt(filteredPosts);
 	const reclaimed = formatReclaimed(minutesSaved);
 	$("r-time").textContent = reclaimed;
 	$("r-seen").textContent = totals.postsSeen
@@ -469,7 +465,7 @@ async function renderReceipt(): Promise<void> {
 		...RECEIPT_LINES.filter(([key]) => totals[key] > 0).map(
 			([key, label]) => `${label}: ${fmt(totals[key])}`,
 		),
-		`Total filtered: ${fmt(filtered)}`,
+		`Total filtered: ${fmt(filteredPosts)}`,
 		`Time reclaimed: ~${reclaimed}`,
 		"",
 		"100% on-device · zero tracking",

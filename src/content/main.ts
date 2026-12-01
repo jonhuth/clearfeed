@@ -11,6 +11,7 @@ import {
 	setTasteVote,
 	TASTE_KEY,
 } from "../core/localModel";
+import type { ModelCategory } from "../core/score";
 import { duplicateClusters } from "../core/text";
 import type { AboutAccount, Post } from "../core/types";
 import {
@@ -53,6 +54,13 @@ const store = new Store();
 let settings: Settings | null = null;
 let personalWeights: PersonalWeights = {};
 const filtered = new Set<string>();
+const MODEL_RECEIPT_COUNTER = {
+	phishing_scam: "phishingHidden",
+	spam_bot: "farmsHidden",
+	ai_slop: "slopHidden",
+	engagement_farm: "engagementHidden",
+	ragebait: "ragebaitHidden",
+} as const satisfies Record<ModelCategory, ReceiptCounter>;
 let feedback: FeedbackMap = {};
 /** Conversation ids where the user tapped "Show all". */
 const revealedThreads = new Set<string>();
@@ -247,7 +255,10 @@ function evaluate(el: HTMLElement): void {
 		authorId: "",
 		authorHandle: handle,
 		text: ref.text,
+		urls: ref.urls,
 	};
+	if (post.id) el.dataset.sfxPostId = post.id;
+	else delete el.dataset.sfxPostId;
 	const priority = isPriorityReply(post);
 	if (s.enabled && s.highSignalReplies && priority) el.dataset.cfPriority = "high";
 	else delete el.dataset.cfPriority;
@@ -255,13 +266,12 @@ function evaluate(el: HTMLElement): void {
 	if (post.id && d.visibility !== "show" && !filtered.has(post.id)) {
 		let counter: ReceiptCounter | undefined;
 		if (d.listReason === "country") counter = "countryHidden";
-		else if (!d.listReason) {
-			const signals = d.verdict.signals;
-			if (signals.some((signal) => signal.id === "ragebait")) counter = "ragebaitHidden";
-			else if (signals.some((signal) => signal.id === "engagement_farm"))
-				counter = "engagementHidden";
-			else counter = d.verdict.label === "farm" ? "farmsHidden" : "slopHidden";
-		}
+		else if (!d.listReason)
+			counter = d.modelCategory
+				? MODEL_RECEIPT_COUNTER[d.modelCategory]
+				: d.verdict.label === "farm"
+					? "farmsHidden"
+					: "slopHidden";
 		if (counter) {
 			filtered.add(post.id);
 			recordReceipt(counter);
@@ -283,6 +293,7 @@ function evaluate(el: HTMLElement): void {
 			loading: s.enabled && store.aboutPending(handle),
 			masked: d.masked,
 			verdict: d.verdict,
+			modelCategory: d.modelCategory,
 			muted: d.listReason === "muted" || d.listReason === "word" ? "muted" : null,
 			showFlag: s.enabled && s.showFlags,
 			showBadge: s.enabled && !d.suppressed,
@@ -315,10 +326,14 @@ function decideFor(post: Post, domPostId?: string | null) {
 		thread && id !== thread.focalId && post.inReplyToId && post.conversationId === thread.convId,
 	);
 	const parent = post.inReplyToId ? store.posts.get(post.inReplyToId) : undefined;
+	const op =
+		post.inReplyToId && post.conversationId ? store.posts.get(post.conversationId) : undefined;
 	return decide({
 		post,
 		account: store.account(post.authorHandle),
 		parentText: parent?.text,
+		opHandle: op?.authorHandle,
+		opDisplayName: op ? store.account(op.authorHandle)?.displayName : undefined,
 		context: contextFor(post),
 		clusterSize: clusterSize(post),
 		settings: settings!,
@@ -390,6 +405,7 @@ function showMenu(
 			place,
 			masked: d.masked,
 			verdict: d.verdict,
+			modelCategory: d.modelCategory,
 			mutedBy: d.mutedWord,
 			isMuted: hasEntry(s, "mutedAccounts", handle),
 			isBlocked: hasEntry(s, "blockedAccounts", handle),
@@ -533,7 +549,16 @@ store.onChange((handles) => {
 	const els: HTMLElement[] = [];
 	for (const el of document.querySelectorAll<HTMLElement>(SEL.tweet)) {
 		const h = el.dataset.sfxHandle;
-		if (!h || handles.has(h)) els.push(el);
+		const post = store.posts.get(el.dataset.sfxPostId ?? "");
+		const parent = post?.inReplyToId ? store.posts.get(post.inReplyToId) : undefined;
+		const op = post?.conversationId ? store.posts.get(post.conversationId) : undefined;
+		if (
+			!h ||
+			handles.has(h) ||
+			(parent && handles.has(parent.authorHandle)) ||
+			(op && handles.has(op.authorHandle))
+		)
+			els.push(el);
 	}
 	scheduleScan(els);
 });

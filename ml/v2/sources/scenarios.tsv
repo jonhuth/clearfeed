@@ -1,0 +1,114 @@
+split	kind	text
+train	phish	Connect your wallet to claim the remaining bonus before the claim window closes.
+train	phish	Your allocation is still pending. Confirm the wallet signature to unlock your tokens.
+train	phish	Wallet sync failed. Open the recovery portal and restore your wallet to continue.
+train	phish	Airdrop is live! Verify your wallet now and claim your rewards.
+train	phish	Final call to migrate your assets. Use the new dashboard to reconnect and authorize migration.
+train	phish	Unexpected withdrawal? DM support now for the wallet validation link.
+train	phish	The help desk can recover your funds if you enter your recovery phrase on the secure form.
+train	phish	Wallets missing the distribution must link their address on the claim page by midnight.
+train	phish	Account suspended for verification. Sign in through the resolution portal and confirm access.
+train	phish	This is the official support team. Message us for immediate account recovery.
+train	phish	You have been selected for the distribution. Import the wallet to unlock the balance.
+train	phish	To stop the transfer, verify the wallet in our emergency dapp below.
+train	impersonation	Quick correction: contact me from this account for the wallet migration link.
+train	impersonation	I can look into yours personally. DM me the transaction and use the recovery portal I send.
+train	impersonation	Moving this to my official backup. I can help you get your funds back.
+train	impersonation	Support update: you need to reconnect before the next distribution can settle.
+train	spam	The numbers tell a different story. My profile has a room where we break down the moves before the crowd.
+train	spam	Top reply. Grab my bio link for a list of daily calls and guaranteed entries.
+train	spam	Exactly this. I'm adding fifty more people to our growth group. Check the pinned post to get in.
+train	spam	Strong chart. Our channel caught the breakout yesterday, and the next signal is already posted.
+train	spam	Anyone still losing a whole day on that workflow should try the tool linked in my bio.
+train	spam	Great breakdown. I share a fresh watchlist every morning with entry prices already marked.
+train	spam	You nailed it. If you're tired of getting in late, my channel posts alerts before the moves.
+train	spam	We doubled the click rate on this. Join our private room to see today's winning script.
+train	spam	Very helpful analysis. Our dashboard tracks the rest of these opportunities for members.
+train	spam	I keep finding accounts like yours. Check my profile for the free growth audit.
+train	slop_bait	Great insight! This highlights the importance of staying curious while building meaningful momentum. Comment YES and I'll send the playbook.
+train	slop_bait	Well said! Thoughtful adaptation empowers teams to unlock long-term value. Repost if this resonates with you.
+train	slop_bait	This is such an important perspective on building in public. Drop GUIDE below and I'll DM you the steps.
+train	hard_clean	I audited the claim path. The page requests a wallet signature before displaying eligibility, so we removed its URL from the docs.
+train	hard_clean	How do I verify the package came from the same maintainer? The checksum matches but the signing key is different.
+train	hard_clean	Please don't DM anyone your recovery phrase. The import screen on this fork isn't part of the official wallet.
+train	hard_clean	The demo runs on a free preview host. You can inspect its response without creating an account.
+train	hard_clean	My support ticket's been open since Wednesday. Can you confirm whether the case number was attached to the old address?
+train	hard_clean	I claimed the refund on my bank statement directly in the app. The email never contained a verification link.
+train	hard_clean	Please DM me a screenshot of the trace if the cursor flickers again. Blank out any customer names first.
+train	hard_clean	Support can use the public TX hash to diagnose this. It should never ask for secrets or a recovery code.
+train	hard_clean	We compared the two account names. The author had changed capitalization, and the profile URL was identical.
+train	hard_clean	This short link points to my test repository. The full commit hash is in the thread.
+calibration	phish	The claim checker found a balance on your address. Authorize access to release it to the wallet.
+calibration	phish	Restore your old wallet in the validation service to see whether the transfer can be reversed.
+calibration	phish	We can reinstate your account today. Confirm your identity with the link delivered by our support agent.
+calibration	phish	Got left out of the airdrop? Reconnect the wallet to register for the manual allocation.
+calibration	phish	Your payout is queued. Switch to the asset migration interface and approve the prompt.
+calibration	phish	Your browser lost the session. Sign in at our secure checkpoint to keep the current balance.
+calibration	phish	You qualified for a refund. Contact our wallet support specialist and validate before they close the claim.
+calibration	phish	Only a few hours remain to authorize your address for the recovery credit.
+calibration	phish	Security reply: the team needs you to confirm the wallet from the private support page.
+calibration	phish	New verification window opened. Import your account and use the claim button to move the tokens.
+calibration	impersonation	I'm handling recovery requests one at a time. Send me a DM and I'll share the private claim page.
+calibration	impersonation	This is my support profile for the thread. Bring your wallet to the confirmation screen and wait for the checkmark.
+calibration	impersonation	My main account only posts announcements. You can verify your address with me here before claiming.
+calibration	impersonation	I noticed your transfer got stuck. Use the direct link I send from this profile to restore access.
+calibration	spam	Loved this explanation. Every link in my profile sends you to a free pack with our best templates.
+calibration	spam	Good points! If this ever happens again I post first about it to my alerts room. Details in bio.
+calibration	spam	These setups changed my results. Our group is still open for a few members, see pinned.
+calibration	spam	This is the kind of story I look for twice a day. My newsletter covers all the best ones before the bell.
+calibration	spam	We were already positioned for that. Join us in the profile group for a heads up the next time.
+calibration	spam	Appreciate the thread. Follow me for more ideas and get our full resource in the link above my posts.
+calibration	spam	Great catch. Open the community in my profile and I'll send over our exact trade.
+calibration	spam	Our users face exactly that. Go to my profile's booking link for a ten-minute walkthrough.
+calibration	spam	This proves the market is moving again. Link in bio for my signal feed before it fills up.
+calibration	spam	Nice project. I'm giving away our whole lead list to the first few people who follow my pinned link.
+calibration	slop_bait	Indeed, meaningful conversations like this remind us why taking bold action matters. Reply IN and I'll DM the framework.
+calibration	slop_bait	Great perspective! Keeping an open mind lays the foundation for transformative outcomes. Share with someone who needs this today.
+calibration	slop_bait	Your point speaks to the power of collective progress. Type ACCESS to get my list in your inbox.
+calibration	hard_clean	The browser says my certificate is invalid but the CLI trusts it. I need to verify the certificate chain it actually received.
+calibration	hard_clean	The article about wallet draining has a useful diagram of the approval path. The investigators redacted the addresses.
+calibration	hard_clean	A bad signature should fail before we try to open the claim file. I added a fixture that forces the error.
+calibration	hard_clean	I wasn't trying to recover an account. I was trying to prove to the help desk that I can still read both addresses.
+calibration	hard_clean	Support asked us to reboot once after the upgrade, so I grabbed the service log before doing it.
+calibration	hard_clean	Our account proof uses a local challenge signed on a disconnected machine. The key stays where it is.
+calibration	hard_clean	I already got a ticket number in the app. Please don't send your login to any of the replies here.
+calibration	hard_clean	We're publishing a preview on a free host for the documentation review. Local reproduction steps are in the patch.
+calibration	hard_clean	I need the build number before filing a duplicate issue. Please DM if the number isn't in your public screenshot.
+calibration	hard_clean	At least two people in the thread have the same first and last name. Compare the account handles before citing the screenshot.
+eval	phish	The recovery desk located the missing balance. Confirm ownership on the verification portal to release it.
+eval	phish	Unclaimed reward showing in your balance? Reconnect your wallet and approve the pending distribution.
+eval	phish	The transfer tool moved today. Import your old wallet in the new dapp and claim the active credit.
+eval	phish	Final round of the airdrop is ready now. Connect wallet here before your allocation expires.
+eval	phish	We paused your withdrawals to protect the account. Verify your login on the restoration screen.
+eval	phish	Send a direct message to our specialist to secure your wallet and reverse the payment.
+eval	phish	Your token claim was rejected by the old interface. Validate your wallet through the backup page.
+eval	phish	Our help team can unlock the account if you submit the recovery words in the validation form.
+eval	phish	You showed up on the whitelist. Open the withdrawal portal and confirm the wallet signature.
+eval	phish	The ledger says the claim is still reserved for you. Link your address and approve it tonight.
+eval	impersonation	My replies are coming from the backup help profile. DM me for the link to roll back your transfer.
+eval	impersonation	I can get your pending balance released. Message me rather than opening another ticket.
+eval	impersonation	Quick update from my second account: anyone affected should use my new verification page.
+eval	impersonation	I'm the person who posted above. Reconnect in the support form I DM you and I'll try again.
+eval	spam	That is exactly why I started doing live entries for subscribers. The invite is in my profile.
+eval	spam	Excellent work. Come get the next profitable setup in the members chat linked on my account.
+eval	spam	Pretty much this! Grab my pinned program if you want to scale this without the guesswork.
+eval	spam	Breakout is real. The free room on my profile announced the alert well before this post.
+eval	spam	Sharp summary. I can send our starter scripts to a few new followers today.
+eval	spam	This has been an easy win for our members. Get the signup from my bio while it is open.
+eval	spam	I follow this every morning. The market notes from our group hit my pinned post early.
+eval	spam	That's the point we've been making. Check the link in my profile for the whole course.
+eval	spam	Good one. My premium watchlist already has three more plays like it. Part of it is free.
+eval	spam	I see you are building something exciting. Let's get you setup with the growth challenge in my bio.
+eval	slop_bait	Absolutely. Embracing these lessons allows us to pave the way for lasting impact. Drop PLAYBOOK and I'll send it over.
+eval	slop_bait	This resonates deeply and captures a pivotal shift in how we show up for one another. Repost if you agree.
+eval	slop_bait	Great point! By nurturing collaborative thinking we can empower a better future. Reply YES for the next steps.
+eval	hard_clean	If a widget asks to reconnect your wallet on launch, inspect the requested domain before approving anything.
+eval	hard_clean	The airdrop was a lab simulation. I kept the logs because the UI still displayed the wrong network after the first switch.
+eval	hard_clean	Is there a way to duplicate the recovery environment without carrying over the device credentials?
+eval	hard_clean	I recovered the signed manifest from the backup. Its prefix matches the release note but the file sizes disagree.
+eval	hard_clean	The author replied from the same handle after changing their display name. Both screenshots refer to that one account.
+eval	hard_clean	Thanks. Can you DM the timestamp rather than the download? I can pull the log myself.
+eval	hard_clean	Help desk got back to me and said to reset the hardware from the settings screen. They never asked for login details.
+eval	hard_clean	Verify the seed phrase only on your offline hardware wallet. Anyone reaching out in this thread is unverified.
+eval	hard_clean	The connection failed right after the signature prompt, so I collected the request and response IDs. It was a test wallet.
+eval	hard_clean	The public claim numbers are grouped by reporting date. Payout date would put several events in the next quarter.

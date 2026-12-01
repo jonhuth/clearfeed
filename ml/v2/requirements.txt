@@ -1,0 +1,4 @@
+# Beast x86-64 Linux, layered on ml/uv.lock. The wheel hash matches PyPI and the official GitHub release.
+# https://github.com/lightgbm-org/LightGBM/releases/tag/v4.6.0
+# https://pypi.org/project/lightgbm/4.6.0/
+lightgbm==4.6.0 --hash=sha256:cb19b5afea55b5b61cbb2131095f50538bd608a00655f23ad5d25ae3e3bf1c8d

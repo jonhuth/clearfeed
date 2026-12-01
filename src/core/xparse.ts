@@ -108,6 +108,23 @@ function userFromResults(v: unknown): Json | undefined {
 	return isObj(r) ? r : undefined;
 }
 
+/** Prefer Note Tweet destinations when both layouts describe the same t.co link. */
+function parseTweetUrls(legacyUrls: unknown, noteUrls: unknown): string[] | undefined {
+	if (!Array.isArray(legacyUrls) && !Array.isArray(noteUrls)) return undefined;
+	const urls = new Map<string, string>();
+	for (const entities of [legacyUrls, noteUrls]) {
+		if (!Array.isArray(entities)) continue;
+		for (const entity of entities) {
+			const short = str(obj(entity).url);
+			const expanded = str(obj(entity).expanded_url);
+			const destination = expanded ?? (short ? (urls.get(short) ?? short) : undefined);
+			if (destination && /^https?:\/\//i.test(destination))
+				urls.set(short ?? destination, unescapeHtml(destination));
+		}
+	}
+	return [...new Set(urls.values())];
+}
+
 export function parseTweet(raw: unknown): Post | null {
 	if (!isObj(raw)) return null;
 	const node = unwrapTweet(raw);
@@ -122,11 +139,13 @@ export function parseTweet(raw: unknown): Post | null {
 	const authorHandle = str(userCore.screen_name) ?? str(userLegacy.screen_name);
 	if (!id || !authorId || !authorHandle) return null;
 	const note = obj(obj(obj(node.note_tweet).note_tweet_results).result);
+	const urls = parseTweetUrls(obj(legacy.entities).urls, obj(note.entity_set).urls);
 	return {
 		id,
 		authorId,
 		authorHandle: authorHandle.toLowerCase(),
 		text: unescapeHtml(str(note.text) ?? str(legacy.full_text) ?? ""),
+		...(urls && { urls }),
 		lang: str(legacy.lang),
 		conversationId: str(legacy.conversation_id_str),
 		inReplyToId: str(legacy.in_reply_to_status_id_str),

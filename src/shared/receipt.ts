@@ -1,6 +1,7 @@
 // UTC calendar days keep receipts consistent when the device changes time zones.
 export const RECEIPT_KEY = "clearfeed_receipt_v1";
 const counters = [
+	"phishingHidden",
 	"slopHidden",
 	"ragebaitHidden",
 	"engagementHidden",
@@ -14,6 +15,7 @@ export type ReceiptTotals = Record<ReceiptCounter, number>;
 export type ReceiptBuckets = Record<string, Partial<ReceiptTotals>>;
 const dayKey = (now: number) => new Date(now).toISOString().slice(0, 10);
 const zero = (): ReceiptTotals => ({
+	phishingHidden: 0,
 	slopHidden: 0,
 	ragebaitHidden: 0,
 	engagementHidden: 0,
@@ -52,13 +54,14 @@ export function computeWeeklyReceipt(buckets: ReceiptBuckets, now = Date.now()) 
 	for (const bucket of Object.values(recent(buckets, now)))
 		for (const key of counters) totals[key] += bucket[key] ?? 0;
 	// Estimate six seconds of attention per filtered post.
-	const hidden =
+	const filteredPosts =
+		totals.phishingHidden +
 		totals.slopHidden +
 		totals.ragebaitHidden +
 		totals.engagementHidden +
 		totals.farmsHidden +
 		totals.countryHidden;
-	return { totals, minutesSaved: hidden / 10 };
+	return { totals, filteredPosts, minutesSaved: filteredPosts / 10 };
 }
 
 export async function loadReceipt(): Promise<ReceiptBuckets> {

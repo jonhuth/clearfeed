@@ -3,7 +3,7 @@
 
 import type { ThreadContext } from "./context";
 import { BLOC_LABEL, type Bloc, resolvePlace } from "./country";
-import { inferLocalModel, type PersonalWeights } from "./localModel";
+import { inferLocalModel, type PersonalWeights, type PredictLocalModel } from "./localModel";
 import { textFeatures } from "./text";
 import type { Account, Post } from "./types";
 
@@ -16,6 +16,15 @@ export interface Signal {
 	reason: string;
 	/** Strong signals can justify "farm" on their own combined with others. */
 	strong?: boolean;
+}
+
+export interface ModelSignal extends Signal {
+	id: ModelCategory;
+	confidence: number;
+}
+
+export function isModelSignal(signal: Signal): signal is ModelSignal {
+	return "confidence" in signal;
 }
 
 export interface Verdict {
@@ -38,6 +47,8 @@ export interface ScoreInput {
 	account?: Account;
 	post: Post;
 	parentText?: string;
+	opDisplayName?: string;
+	opHandle?: string;
 	context?: ThreadContext;
 	/** Size of the near-duplicate cluster this post belongs to, if any. */
 	clusterSize?: number;
@@ -203,13 +214,18 @@ export function textSignals(
 }
 
 const MODEL_REASONS = {
+	phishing_scam: "Phishing",
 	ai_slop: "AI slop",
 	ragebait: "Ragebait",
 	engagement_farm: "Engagement bait",
 	spam_bot: "Likely spam bot",
 } as const;
+export type ModelCategory = keyof typeof MODEL_REASONS;
 
-export function scorePost(input: ScoreInput, predict = inferLocalModel): Verdict {
+export function scorePost(
+	input: ScoreInput,
+	predict: PredictLocalModel = inferLocalModel,
+): Verdict {
 	const now = input.now ?? Date.now();
 	const a = input.account;
 	if (input.trusted || a?.youFollow)
@@ -251,15 +267,39 @@ export function scorePost(input: ScoreInput, predict = inferLocalModel): Verdict
 
 	const t = THRESHOLDS[input.sensitivity ?? "balanced"];
 	if (input.localAiEnabled !== false && input.feedback !== "fine") {
-		const prediction = predict(input.post, a, input.personalWeights, now);
-		if (prediction.accepted && prediction.label !== "clean") {
-			const id = prediction.label;
-			signals.push({
+		const prediction = predict(input.post, a, input.personalWeights, now, {
+			parentText: input.parentText,
+			opDisplayName: input.opDisplayName,
+			opHandle: input.opHandle,
+			authorHandle: input.post.authorHandle,
+			authorDisplayName: a?.displayName,
+			urls: input.post.urls,
+		});
+		const triggered = prediction.triggers?.map((head) => {
+			const id: ModelCategory = head === "engagement_bait" ? "engagement_farm" : head;
+			return { id, confidence: prediction.heads?.[head] ?? prediction.confidence };
+		});
+		const modelSignals =
+			triggered ??
+			(prediction.accepted && prediction.label !== "clean"
+				? [{ id: prediction.label, confidence: prediction.confidence }]
+				: []);
+		modelSignals.sort(
+			(a, b) =>
+				Number(b.id === "phishing_scam") - Number(a.id === "phishing_scam") ||
+				b.confidence - a.confidence,
+		);
+		for (const [i, { id, confidence }] of modelSignals.entries()) {
+			const weight = id === "phishing_scam" ? 8 : id === "spam_bot" ? t.farm : t.slop;
+			const signal: ModelSignal = {
 				id,
-				strong: true,
-				weight: id === "spam_bot" ? t.farm : t.slop,
-				reason: `${MODEL_REASONS[id]} (${prediction.confidence.toFixed(2)})`,
-			});
+				confidence,
+				// One inference contributes one score. Co-triggered heads still carry their reasons.
+				strong: i === 0,
+				weight: i === 0 ? weight : 0,
+				reason: `${MODEL_REASONS[id]} (${confidence.toFixed(2)})`,
+			};
+			signals.push(signal);
 		}
 	}
 	const score = Math.round(signals.reduce((s, x) => s + x.weight, 0) * 10) / 10;

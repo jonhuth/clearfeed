@@ -1,12 +1,18 @@
 // Pure decision: given everything known about a post, what to show.
 // Order: block/mute/muted words > trust > hidden countries > score-based action.
 
-import type { Settings } from "../shared/settings";
+import type { Action, Settings } from "../shared/settings";
 import { matchesMutedWord } from "../shared/settings";
 import type { ThreadContext } from "./context";
 import { type Place, resolvePlace } from "./country";
-import type { inferLocalModel, PersonalWeights } from "./localModel";
-import { scorePost, type Verdict } from "./score";
+import type { PersonalWeights, PredictLocalModel } from "./localModel";
+import {
+	isModelSignal,
+	type ModelCategory,
+	type ModelSignal,
+	scorePost,
+	type Verdict,
+} from "./score";
 import type { Account, Post } from "./types";
 
 /** "fold": hidden inside a thread's single summary bar. */
@@ -22,6 +28,8 @@ export interface Decision {
 	/** Set when hidden by your lists (muted word / account / block / country). */
 	listReason: string | null;
 	mutedWord: string | null;
+	/** The model category whose configured action was selected. */
+	modelCategory?: ModelCategory;
 	/** True when the user chose "off" for this category, suppressing badges too. */
 	suppressed?: boolean;
 }
@@ -32,6 +40,8 @@ export interface DecideInput {
 	post: Post;
 	account?: Account;
 	parentText?: string;
+	opDisplayName?: string;
+	opHandle?: string;
 	context?: ThreadContext;
 	clusterSize?: number;
 	settings: Settings;
@@ -46,8 +56,16 @@ export interface DecideInput {
 }
 
 const LABEL_TEXT = { farm: "Likely farm", slop: "Low-quality reply" } as const;
+const MODEL_ACTIONS = {
+	phishing_scam: "phishingAction",
+	spam_bot: "farmAction",
+	ai_slop: "slopAction",
+	ragebait: "ragebaitAction",
+	engagement_farm: "engagementAction",
+} as const satisfies Record<ModelCategory, keyof Settings>;
+const ACTION_PRIORITY = { off: 0, label: 1, collapse: 2, hide: 3 } as const;
 
-export function decide(input: DecideInput, predict?: typeof inferLocalModel): Decision {
+export function decide(input: DecideInput, predict?: PredictLocalModel): Decision {
 	const { settings: s, post, account } = input;
 	const handle = post.authorHandle;
 	const place = resolvePlace(account?.about?.basedIn);
@@ -60,6 +78,8 @@ export function decide(input: DecideInput, predict?: typeof inferLocalModel): De
 			account,
 			post,
 			parentText: input.parentText,
+			opDisplayName: input.opDisplayName,
+			opHandle: input.opHandle,
 			context: input.context,
 			clusterSize: input.clusterSize,
 			homeBlocs: s.homeBlocs,
@@ -108,15 +128,17 @@ export function decide(input: DecideInput, predict?: typeof inferLocalModel): De
 	if (s.highSignalReplies && input.priorityReply) return show();
 
 	if (verdict.label === "farm" || verdict.label === "slop") {
-		const model = verdict.signals.find(({ id }) => id === "ragebait" || id === "engagement_farm");
-		const action =
-			model?.id === "ragebait"
-				? s.ragebaitAction
-				: model?.id === "engagement_farm"
-					? s.engagementAction
-					: verdict.label === "farm"
-						? s.farmAction
-						: s.slopAction;
+		let model: ModelSignal | undefined;
+		let modelAction: Action = "off";
+		for (const signal of verdict.signals) {
+			if (!isModelSignal(signal)) continue;
+			const action = s[MODEL_ACTIONS[signal.id]];
+			if (!model || ACTION_PRIORITY[action] > ACTION_PRIORITY[modelAction]) {
+				model = signal;
+				modelAction = action;
+			}
+		}
+		const action = model ? modelAction : verdict.label === "farm" ? s.farmAction : s.slopAction;
 		let vis: Visibility = action === "hide" ? "hide" : action === "collapse" ? "collapse" : "show";
 		if (input.inThread && vis !== "show") vis = input.threadRevealed ? "show" : "fold";
 		const flag = place ? `${place.emoji} ` : "";
@@ -128,7 +150,11 @@ export function decide(input: DecideInput, predict?: typeof inferLocalModel): De
 		return {
 			...base,
 			visibility: cap(vis),
-			summary: `${LABEL_TEXT[verdict.label]} · ${flag}${at} · ${reason}`,
+			summary:
+				model?.id === "phishing_scam"
+					? `${flag}${at} · ${reason}`
+					: `${LABEL_TEXT[verdict.label]} · ${flag}${at} · ${reason}`,
+			modelCategory: model?.id,
 			suppressed: action === "off",
 		};
 	}

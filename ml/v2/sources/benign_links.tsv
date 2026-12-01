@@ -1,0 +1,61 @@
+split	handle	url	substantive_observation
+train	antirez	https://antirez.com/news/128	The listpack layout lets readers advance through contiguous bytes without storing a native pointer per entry.
+train	mitchellh	https://github.com/ghostty-org/ghostty	The terminal renderer can cache shaped runs. Cursor movement alone should keep the text atlas warm.
+train	mitsuhiko	https://docs.python.org/3/library/asyncio-task.html	TaskGroup propagates a child exception after cancelling and awaiting its sibling tasks.
+train	karpathy	https://arxiv.org/abs/1706.03762	The attention weights normalize over keys. That doesn't make each head an independent explanation.
+train	simonw	https://simonwillison.net/	I put the actual before and after prompts next to the outputs so the comparison is reproducible.
+train	kelseyhightower	https://kubernetes.io/docs/concepts/workloads/pods/	A readiness failure removes the endpoint from Service routing while the container keeps running.
+train	swyx	https://www.youtube.com/@LatentSpacePod	The useful part is how the presenters distinguish latency to first token from throughput.
+train	marc_louvion	https://www.theguardian.com/technology	The article explains who pays the licensing fee, which is different from who sets the price.
+train	levelsio	https://www.levels.io/	The regional filter makes the sample smaller. I wouldn't read the resulting ranking as a global average.
+train	rauchg	https://next-preview.vercel.app/	The demo shows cached page data alongside a preview that can bypass static generation.
+train	CloudflareDev	https://submit.pages.dev/	This form demo returns a response from the edge function. You can inspect the method in devtools.
+train	chriscoyier	https://css-tricks.com/guides/	The grid track's min size is what forces horizontal scrolling when the inner item refuses to shrink.
+train	wesbos	https://developer.mozilla.org/en-US/docs/Web/API/URL	The constructor resolves relative references against the base before exposing the origin.
+train	tjholowaychuk	https://www.rfc-editor.org/rfc/rfc9110	A streamed response can send representation data before its trailer metadata becomes available.
+train	reactjs	https://react.dev/reference/react/useEffect	Effect cleanup runs before an effect is set up again with changed dependency values.
+train	ckolderup	https://www.npr.org/sections/technology/	The follow-up puts the research claim and the company's financing schedule in separate paragraphs.
+train	dhh	https://world.hey.com/dhh	The post lays out the budget and the maintenance tradeoff. Those numbers are useful for comparison.
+train	BenThompson	https://stratechery.com/	The chart points to the difference between distributing software and owning the customer relationship.
+train	zkat__	https://www.npmjs.com/package/semver	The upper bound excludes a prerelease when none of the comparators opt into that tuple.
+train	Python	https://peps.python.org/pep-0703/	The proposal changes container locking but still needs memory lifetime guarantees for borrowed references.
+calibration	ryanflorence	https://remix.run/docs	The form transition has pending state while the loader data still reflects the last navigation.
+calibration	eevblog	https://www.eevblog.com/	The current probe noise floor is similar in both traces. That weakens the explanation based on the supply ripple.
+calibration	jessfraz	https://blog.jessfraz.com/	The capability lives on the executable file and only changes what the new process can inherit.
+calibration	ThePrimeagen	https://www.youtube.com/@ThePrimeagen	Pausing on the profiling output helped. Most of the difference comes from allocations during the parser pass.
+calibration	addyosmani	https://addyosmani.com/blog/	The performance trace shows both stylesheet requests started well before the hero image arrived.
+calibration	acdlite	https://developer.chrome.com/docs/devtools/performance/	The flame chart puts style recalculation directly inside the scroll listener task.
+calibration	Nextjs	https://play.vercel.app/	This is the deployed starter preview for comparing the example against the local build.
+calibration	HonoJS	https://docs-preview1-796d3420.pages.dev/pages/demos/	The exercise compares a static preview with a route that reads the backing store.
+calibration	sindresorhus	https://www.iana.org/assignments/media-types/media-types.xhtml	The suffix says how to parse the representation. It doesn't settle the semantics of every field.
+calibration	sebmarkbage	https://tc39.es/ecma262/	This operation consults the receiver before falling back to the original object.
+calibration	vboykis	https://vickiboykis.com/	The extraction pipeline notes a dependency on tokenizer versions and caches the result by image digest.
+calibration	OxideComputer	https://oxide.computer/blog	The design review explains why the controller should persist membership before acknowledging a change.
+calibration	TheGradientPub	https://thegradient.pub/	The cross-domain result looks different after the authors separate their tasks by data source.
+calibration	jakearchibald	https://jakearchibald.com/	The measurement starts after the markup is available. That leaves connection setup out of the comparison.
+calibration	bradfitz	https://tailscale.com/kb/	A device's advertised route is separate from the policy that controls who can use that route.
+calibration	hillelogram	https://www.hillelwayne.com/	The counterexample needs a concurrent write between two reads. Sequential test cases won't exercise it.
+calibration	nytimes	https://www.nytimes.com/section/technology	The timeline is worth comparing against the grant dates in the article's sourcing notes.
+calibration	paulg	https://paulgraham.com/articles.html	One premise in the essay is that the early customer's incentives are unlike those of an investor.
+calibration	joewalnes	https://www.websocket.org/	The close frame tells the peer about the shutdown before the underlying connection is dropped.
+calibration	BennettGarner	https://theengineeringmanager.substack.com/	The example puts the escalation owner on every decision. That helps when a task spans both teams.
+eval	tmcw	https://macwright.com/	The tricky part of that projection is how a bounding box behaves across the antimeridian.
+eval	graydon_pub	https://graydon2.dreamwidth.org/	A tracing collector visits pointers even when the owning object hasn't been touched in this pass.
+eval	b0rk	https://jvns.ca/	I'd capture the system call return code before changing the permission bits again.
+eval	YurySelivanov	https://lucumr.pocoo.org/	The import graph splits configuration loading from entry point discovery. The second pass then has less state.
+eval	Steve_Yegge	https://steve-yegge.medium.com/	The distinction between a source grep and a symbol index mattered more once everything moved to separate modules.
+eval	BBCNews	https://www.bbc.com/news/technology	The report distinguishes a disputed estimate from the earlier figures supplied by the operator.
+eval	tursodatabase	https://www.sqlite.org/lockingv3.html	Readers hold shared locks until the writer is ready to move beyond the reserved state.
+eval	erikbern	https://erikbern.com/	The objective scores neighbor locality, so variance explained isn't the metric I'd use to compare the plots.
+eval	linusg	https://serenityos.org/	The screenshot shows the widget clipping issue. The affected window is narrower than the default size.
+eval	geoffreylitt	https://www.geoffreylitt.com/	The example preserves the original rows while exposing a different view of the same fields.
+eval	dan_abramov	https://poster-post.vercel.app/	I checked the preview against the local app. The redirect happens initially when the cookie is absent.
+eval	Cloudflare	https://forza.pages.dev/	That's a demo project for uploading static assets. It doesn't ask you to authenticate to view the page.
+eval	kentcdodds	https://kentcdodds.com/blog	The test clicks through the exposed label instead of assuming the field's internal component tree.
+eval	carols10cents	https://doc.rust-lang.org/book/	The borrow ends after the final use, so the assignment on the next line can take a fresh mutable reference.
+eval	danluu	https://danluu.com/	The plot changes once each sample is normalized by its request mix. Higher throughput wasn't the only change.
+eval	xkcd	https://xkcd.com/1053/	The examples of shared knowledge assume everyone saw the same material at roughly the same time.
+eval	sivers	https://sive.rs/	That framing makes the list easier to scan. The order also makes it clear which fields are optional.
+eval	brendangregg	https://www.brendangregg.com/blog/index.html	The sample periods with busy sockets dominate the folded stacks in that graph.
+eval	charliegerard	https://charliegerard.dev/	The gesture demo decimates the frame stream before scoring each window, so the capture interval matters.
+eval	katemats	https://stackoverflow.blog/engineering/	The comments mention a stale read after an update, which gives us a narrower scenario to reproduce.

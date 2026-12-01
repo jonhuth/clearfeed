@@ -2,7 +2,7 @@
 // Rendered in a shadow root so X's CSS can't leak in or out.
 
 import type { Place } from "../core/country";
-import type { Verdict } from "../core/score";
+import { isModelSignal, type ModelCategory, type Verdict } from "../core/score";
 import { CF_FONT, categoryOf, cfVars } from "./theme";
 
 export interface MenuModel {
@@ -10,6 +10,7 @@ export interface MenuModel {
 	place: Place | null;
 	masked: boolean;
 	verdict: Verdict | null;
+	modelCategory?: ModelCategory;
 	mutedBy: string | null;
 	isMuted: boolean;
 	isBlocked: boolean;
@@ -154,7 +155,7 @@ export function openMenu(anchor: HTMLElement, m: MenuModel, act: (a: MenuAction)
 	copy.className = "head-copy";
 	copy.append(title, sub);
 	head.append(copy);
-	const cat = categoryOf(m.verdict, m.mutedBy ?? (m.isMuted ? "account" : null));
+	const cat = categoryOf(m.verdict, m.mutedBy ?? (m.isMuted ? "account" : null), m.modelCategory);
 	if (cat) {
 		const pill = document.createElement("span");
 		pill.className = "cat";
@@ -164,7 +165,9 @@ export function openMenu(anchor: HTMLElement, m: MenuModel, act: (a: MenuAction)
 	}
 	menu.append(head);
 
-	const reasons = (m.verdict?.signals ?? []).filter((s) => s.weight !== 0).slice(0, 5);
+	const reasons = (m.verdict?.signals ?? [])
+		.filter((s) => isModelSignal(s) || s.weight !== 0)
+		.slice(0, 5);
 	if (reasons.length) {
 		const why = document.createElement("ul");
 		why.className = "why";
@@ -178,7 +181,8 @@ export function openMenu(anchor: HTMLElement, m: MenuModel, act: (a: MenuAction)
 			t.textContent = s.reason;
 			const w = document.createElement("b");
 			w.textContent = `${s.weight > 0 ? "+" : ""}${s.weight}`;
-			li.append(t, w);
+			li.append(t);
+			if (s.weight !== 0) li.append(w);
 			why.append(li);
 		}
 		menu.append(why);
