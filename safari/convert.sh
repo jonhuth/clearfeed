@@ -4,15 +4,15 @@
 #
 # Usage:
 #   ./safari/convert.sh
-#   BUNDLE_ID=com.aevum.spamfilter APP_NAME="Spam Filter for X" ./safari/convert.sh
+#   BUNDLE_ID=com.aevum.clearfeed APP_NAME="Clearfeed for X" ./safari/convert.sh
 #
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 EXT_DIR="${ROOT}/dist"
 OUT_DIR="${ROOT}/safari/Xcode"
-APP_NAME="${APP_NAME:-Spam Filter for X}"
-BUNDLE_ID="${BUNDLE_ID:-com.aevum.spamfilter}"
+APP_NAME="${APP_NAME:-Clearfeed for X}"
+BUNDLE_ID="${BUNDLE_ID:-com.aevum.clearfeed}"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "error: safari-web-extension-converter only runs on macOS (this host is $(uname -s))." >&2
@@ -50,7 +50,7 @@ if ! xcrun --find safari-web-extension-converter >/dev/null 2>&1; then
   exit 1
 fi
 
-(cd "${ROOT}" && bun install --frozen-lockfile >/dev/null && bun run build) || { echo "error: build failed" >&2; exit 1; }
+(cd "${ROOT}" && bun run build && bun run check:no-backend) || { echo "error: build failed" >&2; exit 1; }
 
 if [[ ! -f "${EXT_DIR}/manifest.json" ]]; then
   echo "error: missing ${EXT_DIR}/manifest.json" >&2

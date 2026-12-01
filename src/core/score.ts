@@ -3,6 +3,7 @@
 
 import type { ThreadContext } from "./context";
 import { BLOC_LABEL, type Bloc, resolvePlace } from "./country";
+import { inferLocalModel, type PersonalWeights } from "./localModel";
 import { textFeatures } from "./text";
 import type { Account, Post } from "./types";
 
@@ -32,6 +33,8 @@ const THRESHOLDS: Record<Sensitivity, { slop: number; farm: number }> = {
 };
 
 export interface ScoreInput {
+	localAiEnabled?: boolean;
+	personalWeights?: PersonalWeights;
 	account?: Account;
 	post: Post;
 	parentText?: string;
@@ -199,7 +202,14 @@ export function textSignals(
 	return out;
 }
 
-export function scorePost(input: ScoreInput): Verdict {
+const MODEL_REASONS = {
+	ai_slop: "AI slop",
+	ragebait: "Ragebait",
+	engagement_farm: "Engagement bait",
+	spam_bot: "Likely spam bot",
+} as const;
+
+export function scorePost(input: ScoreInput, predict = inferLocalModel): Verdict {
 	const now = input.now ?? Date.now();
 	const a = input.account;
 	if (input.trusted || a?.youFollow)
@@ -239,8 +249,20 @@ export function scorePost(input: ScoreInput): Verdict {
 			reason: `Near-identical to ${input.clusterSize! - 1} other replies`,
 		});
 
-	const score = Math.round(signals.reduce((s, x) => s + x.weight, 0) * 10) / 10;
 	const t = THRESHOLDS[input.sensitivity ?? "balanced"];
+	if (input.localAiEnabled !== false) {
+		const prediction = predict(input.post, a, input.personalWeights, now);
+		if (prediction.accepted && prediction.label !== "clean") {
+			const id = prediction.label;
+			signals.push({
+				id,
+				strong: true,
+				weight: id === "spam_bot" ? t.farm : t.slop,
+				reason: `${MODEL_REASONS[id]} (${prediction.confidence.toFixed(2)})`,
+			});
+		}
+	}
+	const score = Math.round(signals.reduce((s, x) => s + x.weight, 0) * 10) / 10;
 	const hasStrong = signals.some((s) => s.strong);
 	// Farm needs a strong signal: weak signals alone only ever reach "slop".
 	const label: Label =

@@ -5,6 +5,7 @@ import type { Settings } from "../shared/settings";
 import { matchesMutedWord } from "../shared/settings";
 import type { ThreadContext } from "./context";
 import { type Place, resolvePlace } from "./country";
+import type { inferLocalModel, PersonalWeights } from "./localModel";
 import { scorePost, type Verdict } from "./score";
 import type { Account, Post } from "./types";
 
@@ -24,6 +25,8 @@ export interface Decision {
 }
 
 export interface DecideInput {
+	personalWeights?: PersonalWeights;
+	priorityReply?: boolean;
 	post: Post;
 	account?: Account;
 	parentText?: string;
@@ -42,7 +45,7 @@ export interface DecideInput {
 
 const LABEL_TEXT = { farm: "Likely farm", slop: "Low-quality reply" } as const;
 
-export function decide(input: DecideInput): Decision {
+export function decide(input: DecideInput, predict?: typeof inferLocalModel): Decision {
 	const { settings: s, post, account } = input;
 	const handle = post.authorHandle;
 	const place = resolvePlace(account?.about?.basedIn);
@@ -50,19 +53,24 @@ export function decide(input: DecideInput): Decision {
 	const lists = s.lists;
 	const trusted = lists.trustedAccounts.includes(handle);
 
-	const verdict = scorePost({
-		account,
-		post,
-		parentText: input.parentText,
-		context: input.context,
-		clusterSize: input.clusterSize,
-		homeBlocs: s.homeBlocs,
-		watchCountries: lists.watchCountries,
-		trusted,
-		sensitivity: s.sensitivity,
-		feedback: input.feedback,
-		now: input.now,
-	});
+	const verdict = scorePost(
+		{
+			account,
+			post,
+			parentText: input.parentText,
+			context: input.context,
+			clusterSize: input.clusterSize,
+			homeBlocs: s.homeBlocs,
+			watchCountries: lists.watchCountries,
+			trusted,
+			localAiEnabled: s.enabled && s.localAiEnabled,
+			personalWeights: input.personalWeights,
+			sensitivity: s.sensitivity,
+			feedback: input.feedback,
+			now: input.now,
+		},
+		predict,
+	);
 
 	const base = { verdict, place, masked, listReason: null, mutedWord: null };
 	const at = `@${handle}`;
@@ -95,13 +103,26 @@ export function decide(input: DecideInput): Decision {
 			listReason: "country",
 		};
 
+	if (s.highSignalReplies && input.priorityReply) return show();
+
 	if (verdict.label === "farm" || verdict.label === "slop") {
-		const action = verdict.label === "farm" ? s.farmAction : s.slopAction;
+		const model = verdict.signals.find(({ id }) => id === "ragebait" || id === "engagement_farm");
+		const action =
+			model?.id === "ragebait"
+				? s.ragebaitAction
+				: model?.id === "engagement_farm"
+					? s.engagementAction
+					: verdict.label === "farm"
+						? s.farmAction
+						: s.slopAction;
 		let vis: Visibility = action === "hide" ? "hide" : action === "collapse" ? "collapse" : "show";
 		if (input.inThread && vis !== "show") vis = input.threadRevealed ? "show" : "fold";
 		const flag = place ? `${place.emoji} ` : "";
 		// Reasons may lead with the same flag; don't repeat it in the bar.
-		const reason = (verdict.signals[0]?.reason ?? "").replace(place ? `${place.emoji} ` : /^$/, "");
+		const reason = (model?.reason ?? verdict.signals[0]?.reason ?? "").replace(
+			place ? `${place.emoji} ` : /^$/,
+			"",
+		);
 		return {
 			...base,
 			visibility: cap(vis),

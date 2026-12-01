@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"vocabHashBuckets": 8,
+	"ngramConfig": {
+		"charMin": 3,
+		"charMax": 5,
+		"wordMin": 1,
+		"wordMax": 2
+	},
+	"structuralFeatureNames": [
+		"capsRatio",
+		"exclamationDensity",
+		"questionDensity",
+		"threadHook",
+		"emojiDensity",
+		"aiHook",
+		"rageHook",
+		"engagementHook",
+		"repostHook",
+		"quoteDunk",
+		"spamHook",
+		"followerShare",
+		"accountAgeYears",
+		"isReply",
+		"blueReplyEngagementShare"
+	],
+	"layer1": {
+		"weights": [
+			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 1, 0, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+			1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0
+		],
+		"scales": [1, 1, 1, 1],
+		"bias": [-1, -2, -1, -1]
+	},
+	"layer2": {
+		"weights": [0, 0, 0, 0, 10, 0, 0, 0, 0, 10, 0, 0, 0, 0, 10, 0, 0, 0, 0, 10],
+		"scales": [1, 1, 1, 1, 1],
+		"bias": [4, 0, 0, 0, 0]
+	},
+	"classThresholds": {
+		"clean": 0.93,
+		"ai_slop": 0.93,
+		"ragebait": 0.93,
+		"engagement_farm": 0.93,
+		"spam_bot": 0.93
+	}
+}

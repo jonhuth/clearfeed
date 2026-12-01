@@ -1,4 +1,4 @@
-# Spam Filter for X - AGENTS.md
+# Clearfeed for X - AGENTS.md
 
 Local-first Safari/Chrome extension for x.com: country/region flags, farm and
 low-quality reply filtering, one-tap mute/block/hide, and X chrome declutter.
@@ -31,8 +31,8 @@ src/popup/     Filter / Lists / Layout
 static/        manifest, popup.html, icons → copied into dist/
 test/          bun tests + fixtures of real X response shapes
 e2e/           Chromium + mock x.com: loads dist/, asserts behavior, screenshots to e2e/out/
-backend/       PARKED; not used by the extension. Slated for retirement (nas container).
-               Deploy only via scripts/deploy-backend.sh on nas (/api/health reports the sha).
+src/core/localModel.ts and modelWeights.json run the on-device classifier.
+               Training and UI contracts are in docs/model-contract.md.
 ```
 
 ## Rules

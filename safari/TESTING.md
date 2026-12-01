@@ -1,4 +1,4 @@
-# Testing Spam Filter for X on Safari
+# Testing Clearfeed for X on Safari
 
 Product surface is iOS Safari. Test on `https://x.com` in Safari, not in the native X app.
 
@@ -20,8 +20,8 @@ open safari/Xcode/*.xcodeproj
 
 Defaults:
 
-- App name: `Spam Filter for X`
-- Bundle ID: `com.aevum.spamfilter`
+- App name: `Clearfeed for X`
+- Bundle ID: `com.aevum.clearfeed`
 - Version: `3.0.0`
 
 Choose the Aevum development team for both the containing app and Safari Web Extension targets. Do not commit generated files under `safari/Xcode/`.
@@ -40,14 +40,14 @@ export DEVELOPMENT_TEAM=XXXXXXXXXX
 The popup must tell the user:
 
 1. Open Safari → x.com, not the X app.
-2. Allow Spam Filter for X for this site.
+2. Allow Clearfeed for X for this site.
 3. Flags appear. Tap a flag to hide that country.
 
-On the device, open **Settings → Apps → Safari → Extensions**, enable Spam Filter for X, and allow x.com. The exact Settings path varies by iOS release.
+On the device, open **Settings → Apps → Safari → Extensions**, enable Clearfeed for X, and allow x.com. The exact Settings path varies by iOS release.
 
 ## Monday MVP success checklist
 
-- [ ] Spam Filter for X appears with the correct name and version.
+- [ ] Clearfeed for X appears with the correct name and version.
 - [ ] The popup opens on the selected **Location** panel.
 - [ ] First-run Safari, x.com, and site-permission instructions are visible.
 - [ ] At least one known location flag appears within 3 seconds after timeline content settles.
@@ -73,13 +73,13 @@ Before conversion, run:
 bun run build && bun run check:no-backend
 ```
 
-Expect no matches. In Safari Web Inspector, confirm Spam Filter for X traffic stays on x.com/twitter.com. Location comes from X's `AboutAccountQuery` through the user's current page session.
+Expect no matches. In Safari Web Inspector, confirm Clearfeed for X traffic stays on x.com/twitter.com. Location comes from X's `AboutAccountQuery` through the user's current page session.
 
 ## Device test
 
 1. Run the iOS scheme on a physical device.
-2. Enable Spam Filter for X in Safari settings.
-3. Open Safari, sign in to x.com, and allow Spam Filter for X for the site.
+2. Enable Clearfeed for X in Safari settings.
+3. Open Safari, sign in to x.com, and allow Clearfeed for X for the site.
 4. Open the extension popup and confirm Location is selected.
 5. Scroll a timeline until flags appear.
 6. Tap a flag for India and confirm India posts disappear.
@@ -89,7 +89,7 @@ Expect no matches. In Safari Web Inspector, confirm Spam Filter for X traffic st
 
 ## macOS Safari smoke test
 
-Build and run the macOS containing app. Enable Spam Filter for X in **Safari → Settings → Extensions**, allow x.com, then run the same popup and timeline checklist. macOS is a fast smoke test; the iOS device result is authoritative.
+Build and run the macOS containing app. Enable Clearfeed for X in **Safari → Settings → Extensions**, allow x.com, then run the same popup and timeline checklist. macOS is a fast smoke test; the iOS device result is authoritative.
 
 ## TestFlight
 
@@ -99,10 +99,12 @@ Archive in Xcode and upload to App Store Connect. Install the internal TestFligh
 
 | Symptom | Check |
 |---|---|
-| No flags | Spam Filter for X enabled, x.com allowed, logged in, Safari not X app |
+| No flags | Clearfeed for X enabled, x.com allowed, logged in, Safari not X app |
 | Popup works but timeline does not | Hard-refresh x.com after reinstall |
 | `pageScript.js` fails | Manifest web-accessible resource and converted resources |
 | Settings do not persist | Safari storage path; missing `getBytesInUse` must not block writes |
 | Converter missing | Select full Xcode with `xcode-select`, not Command Line Tools only |
 
 App Store release steps and human-only gates are in [`../docs/agent/app-store-ship.md`](../docs/agent/app-store-ship.md).
+
+An existing installation can retain its Safari storage by building under its original signing team and bundle identifier using the BUNDLE_ID override. Apple gives the renamed bundle identifier a separate extension container.

@@ -12,7 +12,7 @@
 # Env:
 #   DEVELOPMENT_TEAM   Apple Team ID (required for device; recommended always)
 #   BUNDLE_ID          reverse-DNS id for convert
-#   APP_NAME           display name (default: Spam Filter for X)
+#   APP_NAME           display name (default: Clearfeed for X)
 #   IOS_SIM_NAME       preferred sim name (optional; auto-picks if missing)
 set -euo pipefail
 
@@ -32,16 +32,15 @@ if [[ "${SKIP_DOCTOR:-0}" != "1" && -x "${ROOT}/safari/doctor.sh" ]]; then
 fi
 
 TARGET="${1:-all}"
-APP_NAME="${APP_NAME:-Spam Filter for X}"
-BUNDLE_ID="${BUNDLE_ID:-com.aevum.spamfilter}"
+APP_NAME="${APP_NAME:-Clearfeed for X}"
+BUNDLE_ID="${BUNDLE_ID:-com.aevum.clearfeed}"
 IOS_SIM_NAME="${IOS_SIM_NAME:-}"
 XCODE_DIR="${ROOT}/safari/Xcode"
 SKIP_CONVERT="${SKIP_CONVERT:-0}"
 
 find_xcodeproj() {
-  local p
-  p=$(find "${XCODE_DIR}" -name '*.xcodeproj' -maxdepth 4 2>/dev/null | head -1 || true)
-  if [[ -z "$p" ]]; then
+  local p="${XCODE_DIR}/${APP_NAME}/${APP_NAME}.xcodeproj"
+  if [[ ! -d "$p" ]]; then
     echo "error: no .xcodeproj under ${XCODE_DIR} — run convert first" >&2
     exit 1
   fi
@@ -66,7 +65,7 @@ find_scheme() {
   fi
 
   if [[ "$platform" == "ios" ]]; then
-    # Prefer "Spam Filter for X (iOS)" style schemes from the converter
+    # Prefer "Clearfeed for X (iOS)" style schemes from the converter
     while IFS= read -r scheme; do
       [[ "$scheme" == *"(iOS)"* || "$scheme" == *iOS* ]] && { echo "$scheme"; return; }
     done <<<"$schemes"
@@ -143,6 +142,7 @@ build_ios_sim() {
   if ! xcodebuild \
     -project "$proj" \
     -scheme "$scheme" \
+    -derivedDataPath "${ROOT}/safari/Xcode/DerivedData" \
     -destination "$dest" \
     -configuration Debug \
     $(signing_args) \
@@ -171,6 +171,7 @@ build_macos() {
   if ! xcodebuild \
     -project "$proj" \
     -scheme "$scheme" \
+    -derivedDataPath "${ROOT}/safari/Xcode/DerivedData" \
     -destination 'platform=macOS' \
     -configuration Debug \
     $(signing_args) \

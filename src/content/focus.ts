@@ -1,6 +1,8 @@
 // Runs the declutter toggles on the page: applies classes, keeps labels fresh
 // as X re-renders, forces Following, stops autoplay, and the daily nudge.
 
+import { recordReceipt } from "../shared/receipt";
+import type { Settings } from "../shared/settings";
 import {
 	applyDeclutter,
 	clickFollowing,
@@ -11,9 +13,108 @@ import {
 	loadDeclutter,
 	sanitizeDeclutter,
 } from "./declutter";
+import { postIdOf } from "./dom";
 import { toast } from "./menu";
 
 let state: DeclutterState | null = null;
+
+let settings: Settings | undefined;
+let appliedHome = false;
+let seenOnFeed = new Set<string>();
+let extra = 0;
+let pause: FinitePause | null = null;
+
+export interface FinitePause {
+	seen: number;
+	limit: number;
+	unlock: () => void;
+}
+
+export function getFinitePause(): FinitePause | null {
+	return pause;
+}
+
+export function applyFocusSettings(next: Settings): void {
+	if (settings?.defaultHomeTab !== next.defaultHomeTab || settings.enabled !== next.enabled)
+		appliedHome = false;
+	if (
+		settings?.finiteFeedEnabled !== next.finiteFeedEnabled ||
+		settings.finiteFeedLimit !== next.finiteFeedLimit ||
+		settings.enabled !== next.enabled
+	) {
+		seenOnFeed = new Set();
+		extra = 0;
+		pause = null;
+	}
+	settings = next;
+	document.documentElement.classList.toggle(
+		"cf-hide-vanity",
+		next.enabled && next.hideVanityMetrics,
+	);
+	scheduleLabel();
+}
+
+function applyHome(): void {
+	if (!isHome()) {
+		appliedHome = false;
+		return;
+	}
+	if (settings?.enabled && settings.defaultHomeTab === "list" && settings.defaultListUrl) {
+		location.replace(settings.defaultListUrl);
+	} else if (settings?.enabled && settings.defaultHomeTab === "following") {
+		if (!appliedHome) appliedHome = clickFollowing();
+	} else if (state?.forceFollowing) clickFollowing();
+}
+
+const viewed = new Set<string>();
+const inViewport = new WeakSet<HTMLElement>();
+let viewport: IntersectionObserver | undefined;
+
+function viewedPost(el: HTMLElement): void {
+	if (!settings?.enabled || document.visibilityState === "hidden") return;
+	const id = postIdOf(el);
+	if (!id) return;
+	if (!viewed.has(id)) {
+		viewed.add(id);
+		recordReceipt("postsSeen");
+	}
+	if (
+		!settings.finiteFeedEnabled ||
+		pause ||
+		!(isHome() || /^\/i\/lists\/\d+\/?$/.test(location.pathname)) ||
+		seenOnFeed.has(id)
+	)
+		return;
+	seenOnFeed.add(id);
+	const limit = settings.finiteFeedLimit + extra;
+	if (seenOnFeed.size < limit) return;
+	const detail: FinitePause = {
+		seen: seenOnFeed.size,
+		limit,
+		unlock: () => {
+			if (pause !== detail) return;
+			extra += 15;
+			pause = null;
+		},
+	};
+	pause = detail;
+	recordReceipt("finitePauses");
+	window.dispatchEvent(new CustomEvent("clearfeed:finite-pause", { detail }));
+}
+
+export function observeViewedPost(el: HTMLElement): void {
+	viewport ??= new IntersectionObserver((entries) => {
+		for (const entry of entries) {
+			const article = entry.target as HTMLElement;
+			if (entry.isIntersecting) {
+				inViewport.add(article);
+				viewedPost(article);
+			} else inViewport.delete(article);
+		}
+	});
+	viewport.observe(el);
+	if (inViewport.has(el)) viewedPost(el);
+}
 
 // ── Labels: throttled, X re-renders constantly ──────────────────────────
 let labelTimer: ReturnType<typeof setTimeout> | null = null;
@@ -22,7 +123,7 @@ function scheduleLabel(): void {
 	labelTimer = setTimeout(() => {
 		labelTimer = null;
 		labelAll();
-		if (state?.forceFollowing && isHome()) clickFollowing();
+		applyHome();
 	}, 300);
 }
 
@@ -139,6 +240,7 @@ export async function initFocus(): Promise<void> {
 	setInterval(() => {
 		if (location.href !== last) {
 			last = location.href;
+			appliedHome = false;
 			scheduleLabel();
 		}
 	}, 500);

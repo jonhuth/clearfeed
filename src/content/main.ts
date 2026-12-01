@@ -3,6 +3,14 @@
 
 import { type ThreadContext, threadContext } from "../core/context";
 import { decide } from "../core/decide";
+import {
+	loadPersonalWeights,
+	type PersonalWeights,
+	restoreTasteVote,
+	sanitizePersonalWeights,
+	setTasteVote,
+	TASTE_KEY,
+} from "../core/localModel";
 import { duplicateClusters } from "../core/text";
 import type { AboutAccount, Post } from "../core/types";
 import {
@@ -19,6 +27,7 @@ import {
 	loadFeedback,
 	setVote,
 } from "../shared/feedback";
+import { flushReceipt, type ReceiptCounter, recordReceipt } from "../shared/receipt";
 import {
 	hasEntry,
 	type ListName,
@@ -32,7 +41,7 @@ import {
 } from "../shared/settings";
 import { AboutQueue } from "./aboutQueue";
 import { focalPostId, readTweet, SEL } from "./dom";
-import { initFocus } from "./focus";
+import { applyFocusSettings, initFocus, observeViewedPost } from "./focus";
 import { openManager } from "./manager";
 import { type MenuAction, openMenu, toast } from "./menu";
 import { applyVisibility, clearAll, ensureStyles, renderChips, renderThreadBar } from "./render";
@@ -42,6 +51,8 @@ import { listsSig, runSync, type SyncStatus } from "./xsync";
 const nonce = crypto.randomUUID();
 const store = new Store();
 let settings: Settings | null = null;
+let personalWeights: PersonalWeights = {};
+const filtered = new Set<string>();
 let feedback: FeedbackMap = {};
 /** Conversation ids where the user tapped "Show all". */
 const revealedThreads = new Set<string>();
@@ -226,7 +237,10 @@ function evaluate(el: HTMLElement): void {
 	const ref = readTweet(el);
 	const intercepted = ref.postId ? store.posts.get(ref.postId) : undefined;
 	const handle = intercepted?.authorHandle ?? ref.handle;
-	if (!handle) return;
+	if (!handle) {
+		delete el.dataset.cfPriority;
+		return;
+	}
 	el.dataset.sfxHandle = handle;
 	const post: Post = intercepted ?? {
 		id: ref.postId ?? "",
@@ -234,7 +248,26 @@ function evaluate(el: HTMLElement): void {
 		authorHandle: handle,
 		text: ref.text,
 	};
+	const priority = isPriorityReply(post);
+	if (s.enabled && s.highSignalReplies && priority) el.dataset.cfPriority = "high";
+	else delete el.dataset.cfPriority;
+	observeViewedPost(el);
 	const d = decideFor(post, ref.postId);
+	if (post.id && d.visibility !== "show" && !filtered.has(post.id)) {
+		let counter: ReceiptCounter | undefined;
+		if (d.listReason === "country") counter = "countryHidden";
+		else if (!d.listReason) {
+			const signals = d.verdict.signals;
+			if (signals.some((signal) => signal.id === "ragebait")) counter = "ragebaitHidden";
+			else if (signals.some((signal) => signal.id === "engagement_farm"))
+				counter = "engagementHidden";
+			else counter = d.verdict.label === "farm" ? "farmsHidden" : "slopHidden";
+		}
+		if (counter) {
+			filtered.add(post.id);
+			recordReceipt(counter);
+		}
+	}
 
 	// Riskiest unknown accounts get located first; trusted ones last.
 	if (s.enabled && store.needsAbout(handle) && visible.has(el)) {
@@ -266,6 +299,15 @@ function threadOf(): { focalId: string; convId: string } | null {
 	return { focalId, convId: store.posts.get(focalId)?.conversationId ?? focalId };
 }
 
+function isPriorityReply(post: Post): boolean {
+	if (!post.inReplyToId) return false;
+	return Boolean(
+		store.account(post.authorHandle)?.youFollow ||
+			(post.conversationId &&
+				store.posts.get(post.conversationId)?.authorHandle === post.authorHandle),
+	);
+}
+
 function decideFor(post: Post, domPostId?: string | null) {
 	const thread = threadOf();
 	const id = domPostId ?? post.id;
@@ -280,6 +322,8 @@ function decideFor(post: Post, domPostId?: string | null) {
 		context: contextFor(post),
 		clusterSize: clusterSize(post),
 		settings: settings!,
+		personalWeights,
+		priorityReply: isPriorityReply(post),
 		isFocal: Boolean(thread && id === thread.focalId),
 		inThread,
 		threadRevealed: Boolean(thread && revealedThreads.has(thread.convId)),
@@ -425,12 +469,18 @@ async function runAction(
 		}
 		case "vote": {
 			const prev = feedback[handle] ?? null;
+			const previousTaste = personalWeights;
+			const learns =
+				s.localAiEnabled &&
+				!store.account(handle)?.youFollow &&
+				!hasEntry(s, "trustedAccounts", handle);
 			const verdict = decideFor(post).verdict;
 			const basedIn = store.getAbout(handle)?.basedIn;
 			feedback = await setVote(
 				handle,
 				a.vote ? entryFor(a.vote, verdict, basedIn, post.text) : null,
 			);
+			if (learns) personalWeights = await setTasteVote(handle, post, store.account(handle), a.vote);
 			rescanAll();
 			const msg =
 				a.vote === "fine"
@@ -440,6 +490,7 @@ async function runAction(
 						: "Vote cleared";
 			toast(msg, async () => {
 				feedback = await setVote(handle, prev);
+				if (learns) personalWeights = await restoreTasteVote(handle, previousTaste);
 				rescanAll();
 			});
 			break;
@@ -506,9 +557,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
 	if (area !== "local") return;
 	if (changes[SETTINGS_KEY]) {
 		settings = sanitize(changes[SETTINGS_KEY].newValue);
+		applyFocusSettings(settings);
 		if (!settings.enabled) clearAll();
 		rescanAll();
 		if (settings.syncWithX && listsSig(settings) !== lastSig) scheduleSync();
+	}
+	if (changes[TASTE_KEY]) {
+		personalWeights = sanitizePersonalWeights(changes[TASTE_KEY].newValue);
+		rescanAll();
 	}
 	store.mergeFromStorage(changes);
 	if (changes[FEEDBACK_KEY]) {
@@ -526,7 +582,18 @@ chrome.storage.onChanged.addListener((changes, area) => {
 injectPageScript();
 
 async function boot(): Promise<void> {
-	[settings, feedback] = await Promise.all([loadSettings(), loadFeedback(), store.load()]);
+	[settings, feedback, personalWeights] = await Promise.all([
+		loadSettings(),
+		loadFeedback(),
+		loadPersonalWeights(),
+		store.load(),
+	]);
+	applyFocusSettings(settings);
+	window.addEventListener("pagehide", () => void flushReceipt());
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden) void flushReceipt();
+		else rescanAll();
+	});
 	ensureStyles();
 	await initFocus();
 	// ⌥M (Alt+M) opens the mutes & blocks manager anywhere on X.

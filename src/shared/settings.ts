@@ -22,6 +22,17 @@ export interface Lists {
 export type ListName = keyof Lists;
 
 export interface Settings {
+	localAiEnabled: boolean;
+	ragebaitAction: Action;
+	engagementAction: Action;
+	finiteFeedEnabled: boolean;
+	finiteFeedLimit: number;
+	defaultHomeTab: "off" | "following" | "list";
+	defaultListUrl: string;
+	hideVanityMetrics: boolean;
+	highSignalReplies: boolean;
+	threadReaderEnabled: boolean;
+
 	enabled: boolean;
 	showFlags: boolean;
 	farmAction: Action;
@@ -38,6 +49,17 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS = (): Settings => ({
 	enabled: true,
+	localAiEnabled: true,
+	ragebaitAction: "collapse",
+	engagementAction: "collapse",
+	finiteFeedEnabled: false,
+	finiteFeedLimit: 35,
+	defaultHomeTab: "off",
+	defaultListUrl: "",
+	hideVanityMetrics: false,
+	highSignalReplies: true,
+	threadReaderEnabled: true,
+
 	showFlags: true,
 	farmAction: "hide",
 	slopAction: "collapse",
@@ -93,6 +115,12 @@ function cleanList(list: ListName, values: unknown): string[] {
 	return [...seen].sort((a, b) => a.localeCompare(b));
 }
 
+export function sanitizeListUrl(raw: unknown): string {
+	if (typeof raw !== "string") return "";
+	const match = /^https:\/\/x\.com\/i\/lists\/(\d+)\/?$/.exec(raw.trim());
+	return match ? `https://x.com/i/lists/${match[1]}` : "";
+}
+
 export function sanitize(raw: unknown): Settings {
 	const base = DEFAULT_SETTINGS();
 	if (!raw || typeof raw !== "object") return base;
@@ -101,7 +129,32 @@ export function sanitize(raw: unknown): Settings {
 	const lists = (r.lists ?? {}) as Partial<Lists>;
 	return {
 		...base,
-		enabled: r.enabled ?? base.enabled,
+		finiteFeedLimit:
+			typeof r.finiteFeedLimit === "number" && Number.isFinite(r.finiteFeedLimit)
+				? Math.max(10, Math.min(200, Math.trunc(r.finiteFeedLimit)))
+				: base.finiteFeedLimit,
+		defaultHomeTab:
+			r.defaultHomeTab === "following" || r.defaultHomeTab === "list" ? r.defaultHomeTab : "off",
+		defaultListUrl: sanitizeListUrl(r.defaultListUrl),
+		localAiEnabled: typeof r.localAiEnabled === "boolean" ? r.localAiEnabled : base.localAiEnabled,
+		ragebaitAction:
+			r.ragebaitAction && actions.includes(r.ragebaitAction)
+				? r.ragebaitAction
+				: base.ragebaitAction,
+		engagementAction:
+			r.engagementAction && actions.includes(r.engagementAction)
+				? r.engagementAction
+				: base.engagementAction,
+		finiteFeedEnabled:
+			typeof r.finiteFeedEnabled === "boolean" ? r.finiteFeedEnabled : base.finiteFeedEnabled,
+		hideVanityMetrics:
+			typeof r.hideVanityMetrics === "boolean" ? r.hideVanityMetrics : base.hideVanityMetrics,
+		highSignalReplies:
+			typeof r.highSignalReplies === "boolean" ? r.highSignalReplies : base.highSignalReplies,
+		threadReaderEnabled:
+			typeof r.threadReaderEnabled === "boolean" ? r.threadReaderEnabled : base.threadReaderEnabled,
+
+		enabled: typeof r.enabled === "boolean" ? r.enabled : base.enabled,
 		showFlags: r.showFlags ?? base.showFlags,
 		farmAction: actions.includes(r.farmAction as Action)
 			? (r.farmAction as Action)

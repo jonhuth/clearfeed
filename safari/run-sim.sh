@@ -17,13 +17,13 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   exit 1
 fi
 
-APP_NAME="${APP_NAME:-Spam Filter for X}"
-BUNDLE_ID="${BUNDLE_ID:-com.aevum.spamfilter}"
+APP_NAME="${APP_NAME:-Clearfeed for X}"
+BUNDLE_ID="${BUNDLE_ID:-com.aevum.clearfeed}"
 IOS_SIM_NAME="${IOS_SIM_NAME:-}"
 
 # Ensure built
 SKIP_CONVERT="${SKIP_CONVERT:-1}"
-if [[ ! -d "${ROOT}/safari/Xcode" ]] || ! find "${ROOT}/safari/Xcode" -name '*.xcodeproj' | grep -q .; then
+if [[ ! -d "${ROOT}/safari/Xcode/${APP_NAME}/${APP_NAME}.xcodeproj" ]]; then
   SKIP_CONVERT=0
 fi
 SKIP_CONVERT="$SKIP_CONVERT" "${ROOT}/safari/build.sh" ios-sim
@@ -68,14 +68,14 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 open -a Simulator
 
 # Find built .app (DerivedData)
-APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -type d -name "${APP_NAME}.app" \
-  -path '*/Build/Products/Debug-iphonesimulator/*' 2>/dev/null \
-  | head -1 || true)
-
-if [[ -z "${APP_PATH:-}" ]]; then
-  APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -type d -name '*.app' \
-    -path '*/Debug-iphonesimulator/*' 2>/dev/null | head -1 || true)
-fi
+APP_PATH=""
+for app in "${ROOT}/safari/Xcode/DerivedData/Build/Products/Debug-iphonesimulator/"*.app; do
+  [[ -d "$app" ]] || continue
+  if [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" == "$BUNDLE_ID" ]]; then
+    APP_PATH="$app"
+    break
+  fi
+done
 
 if [[ -z "${APP_PATH:-}" || ! -d "$APP_PATH" ]]; then
   echo "error: could not find built .app in DerivedData" >&2

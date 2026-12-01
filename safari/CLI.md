@@ -43,13 +43,13 @@ sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 ## Agent recipe (Mac host)
 
 ```bash
-cd ~/dev/spam-filter-for-x
+cd ~/dev/clearfeed
 git pull
 
 # One-time env (shell profile or direnv on Mac)
 export DEVELOPMENT_TEAM=XXXXXXXXXX   # 10-char Team ID
-export BUNDLE_ID=com.aevum.spamfilter
-export APP_NAME="Spam Filter for X"
+export BUNDLE_ID=com.aevum.clearfeed
+export APP_NAME="Clearfeed for X"
 
 ./safari/doctor.sh                   # fails closed on CLT-only
 ./safari/build.sh ios-sim            # convert + build
@@ -125,7 +125,7 @@ First cable: Trust Computer + enable Developer Mode on device (GUI). After that,
 
 ```bash
 # from homebox agent
-ssh mac "cd ~/dev/spam-filter-for-x && git pull && ./safari/doctor.sh && ./safari/build.sh ios-sim"
+ssh mac "cd ~/dev/clearfeed && git pull && ./safari/doctor.sh && ./safari/build.sh ios-sim"
 ```
 
 (Host alias `mac` is yours to define on Tailscale MagicDNS.)

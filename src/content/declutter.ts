@@ -442,7 +442,12 @@ export function applyDeclutter(s: DeclutterState): void {
 	if (!style) {
 		style = document.createElement("style");
 		style.id = STYLE_ID;
-		style.textContent = TOGGLES.map((t) => t.css ?? "").join("\n");
+		style.textContent =
+			TOGGLES.map((t) => t.css ?? "").join("\n") +
+			`
+html.cf-hide-vanity article:not(:hover) a[href$="/analytics"]{font-size:0!important}
+html.cf-hide-vanity article:not(:hover) :is([data-testid="like"],[data-testid="unlike"],[data-testid="retweet"],[data-testid="unretweet"],[data-testid="bookmark"],[data-testid="removeBookmark"],a[href$="/analytics"]) :is([data-testid="app-text-transition-container"],span):not(:has(svg)){visibility:hidden!important}
+`;
 		(document.head ?? document.documentElement).appendChild(style);
 	}
 	const root = document.documentElement;

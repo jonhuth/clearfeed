@@ -6,10 +6,10 @@ Use this in App Store Connect after the Mac archive/TestFlight build. Do not scr
 
 | Field | Value |
 |---|---|
-| Name | Spam Filter for X |
+| Name | Clearfeed for X |
 | Subtitle | Hide bots, countries, clutter |
-| Bundle ID | `com.aevum.spamfilter` |
-| SKU | `spam-filter-for-x` |
+| Bundle ID | `com.aevum.clearfeed` |
+| SKU | `clearfeed` |
 | Primary language | English (US) |
 | Category | Utilities (Safari Extensions) |
 | Price | $4.99 USD, paid-upfront, no IAP |
@@ -19,8 +19,8 @@ Use this in App Store Connect after the Mac archive/TestFlight build. Do not scr
 
 | Field | Value |
 |---|---|
-| Privacy Policy | https://github.com/jonhuth/spam-filter-for-x/blob/master/docs/privacy.md |
-| Support | https://github.com/jonhuth/spam-filter-for-x/issues |
+| Privacy Policy | https://github.com/jonhuth/clearfeed/blob/master/docs/privacy.md |
+| Support | https://github.com/jonhuth/clearfeed/issues |
 | Marketing (optional) | leave blank |
 
 ## Keywords
@@ -38,14 +38,14 @@ Hide farm accounts, posts from countries that flood the feed, and noisy X chrome
 ## Description
 
 ```
-Spam Filter for X cleans your X (Twitter) timeline in Safari.
+Clearfeed for X cleans your X (Twitter) timeline in Safari.
 
 Hide farm and bot accounts. Hide posts from countries that spam the feed. Hide For you, Explore, trends, ads, and other chrome you do not want. Settings stay on this device.
 
 Works in Safari on x.com. It does not work in the X app.
 
 How to turn it on
-1. Open Settings → Safari → Extensions and enable Spam Filter for X.
+1. Open Settings → Safari → Extensions and enable Clearfeed for X.
 2. Open Safari and go to x.com (not the X app).
 3. Allow the extension for x.com.
 4. Farm posts hide. Tap a country flag to hide that country. Open the extension to pick chrome to hide.
@@ -88,9 +88,9 @@ Demo account: use any logged-in x.com session on the review device.
 After `./safari/convert.sh`, replace the empty SwiftUI placeholder with:
 
 ```
-Spam Filter for X
+Clearfeed for X
 
-1. Settings → Safari → Extensions → enable Spam Filter for X
+1. Settings → Safari → Extensions → enable Clearfeed for X
 2. Open Safari → x.com (not the X app)
 3. Allow this extension for x.com
 
@@ -103,11 +103,11 @@ Do not add login, analytics, or IAP to the shell.
 ## Mac commands (this laptop — no inbound SSH)
 
 ```bash
-cd ~/dev/spam-filter-for-x
+cd ~/dev/clearfeed
 git pull
 export DEVELOPMENT_TEAM=XXXXXXXXXX   # Aevum 10-char Team ID
-export BUNDLE_ID=com.aevum.spamfilter
-export APP_NAME="Spam Filter for X"
+export BUNDLE_ID=com.aevum.clearfeed
+export APP_NAME="Clearfeed for X"
 ./safari/doctor.sh
 ./safari/convert.sh
 ./safari/build.sh ios-sim

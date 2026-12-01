@@ -1,11 +1,13 @@
-# Spam Filter for X
+# Clearfeed for X
 
-Hide bots, AI slop, spam countries, and clutter on X. All on this device.
+A calmer X timeline for Safari and Chrome. Clearfeed filters on device, can open Following or a list by default, and offers a stopping point after a set number of posts.
 
 - **Safari (iOS + macOS)** — product (App Store / TestFlight)
 - **Chrome** — `bun run build`, load unpacked `dist/` (R&D)
 
 x.com only. Not Desloppify (all-web slop).
+
+The Sanity Receipt keeps seven days of local counts. The bundled classifier starts with conservative bootstrap weights. See [the model contract](docs/model-contract.md) for training and export details.
 
 ## What it does
 
@@ -25,7 +27,7 @@ x.com only. Not Desloppify (all-web slop).
 ## Safari
 
 ```bash
-APP_NAME="Spam Filter for X" BUNDLE_ID=com.aevum.spamfilter ./safari/convert.sh   # builds dist/ first
+APP_NAME="Clearfeed for X" BUNDLE_ID=com.aevum.clearfeed ./safari/convert.sh   # builds dist/ first
 ```
 
 Use Safari → x.com, not the X app. [safari/TESTING.md](./safari/TESTING.md) · [docs/agent/app-store-ship.md](./docs/agent/app-store-ship.md)
