@@ -7,6 +7,7 @@ import {
 	applyDeclutter,
 	clickFollowing,
 	DECLUTTER_KEY,
+	DEFAULT_DECLUTTER,
 	type DeclutterState,
 	isHome,
 	labelAll,
@@ -51,11 +52,13 @@ export function applyFocusSettings(next: Settings): void {
 		"cf-hide-vanity",
 		next.enabled && next.hideVanityMetrics,
 	);
+	if (state) applyDeclutter(next.enabled ? state : DEFAULT_DECLUTTER());
+	if (!next.enabled) document.getElementById("sfx-nudge")?.remove();
 	scheduleLabel();
 }
 
 function applyHome(): void {
-	if (!isHome()) {
+	if (!isHome() || settings?.enabled === false) {
 		appliedHome = false;
 		return;
 	}
@@ -63,7 +66,9 @@ function applyHome(): void {
 		location.replace(settings.defaultListUrl);
 	} else if (settings?.enabled && settings.defaultHomeTab === "following") {
 		if (!appliedHome) appliedHome = clickFollowing();
-	} else if (state?.forceFollowing) clickFollowing();
+	} else if (state?.forceFollowing) {
+		if (!appliedHome) appliedHome = clickFollowing();
+	}
 }
 
 const viewed = new Set<string>();
@@ -72,6 +77,9 @@ let viewport: IntersectionObserver | undefined;
 
 function viewedPost(el: HTMLElement): void {
 	if (!settings?.enabled || document.visibilityState === "hidden") return;
+	// Never count collapsed, hidden, or folded junk posts as "posts read on purpose".
+	const vis = el.dataset.sfxState;
+	if (vis === "collapse" || vis === "hide" || vis === "fold") return;
 	const id = postIdOf(el);
 	if (!id) return;
 	if (!viewed.has(id)) {
@@ -133,7 +141,7 @@ function onPointer(e: Event): void {
 	lastTap = { target: e.target, at: Date.now() };
 }
 function onPlay(e: Event): void {
-	if (!state?.pauseAutoplay) return;
+	if (settings?.enabled === false || !state?.pauseAutoplay) return;
 	const video = e.target as HTMLVideoElement;
 	if (!(video instanceof HTMLVideoElement)) return;
 	const container = video.closest(
@@ -157,7 +165,7 @@ const today = () => new Date().toLocaleDateString("en-CA");
 let tickTimer: ReturnType<typeof setInterval> | null = null;
 
 async function tick(): Promise<void> {
-	if (!state || state.dailyLimitMin <= 0) return;
+	if (settings?.enabled === false || !state || state.dailyLimitMin <= 0) return;
 	if (document.visibilityState !== "visible" || !document.hasFocus()) return;
 	let t: TimeToday = { day: today(), seconds: 0, snoozeUntil: 0 };
 	try {
@@ -182,15 +190,26 @@ function showNudge(t: TimeToday): void {
 		"position:fixed;inset:0;z-index:2147483645;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:15px/1.4 -apple-system,system-ui,sans-serif";
 	const card = document.createElement("div");
 	card.style.cssText =
-		"max-width:340px;margin:16px;padding:22px;border-radius:18px;background:#16181c;color:#e7e9ea;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)";
+		"max-width:340px;margin:16px;padding:22px;border-radius:18px;background:#111B24;color:#F1F5F9;border:1px solid rgba(148,163,184,.18);text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.45)";
 	const mins = Math.round(t.seconds / 60);
-	card.innerHTML = `<div style="font-size:28px">⏳</div><div style="font-weight:700;font-size:18px;margin:6px 0">${mins} minutes on X today</div><div style="color:#8b98a5;margin-bottom:16px">You set a ${state?.dailyLimitMin}-minute nudge. Good place to stop?</div>`;
+	// Build via DOM APIs (zero innerHTML: x.com enforces Trusted Types CSP).
+	const glyph = document.createElement("div");
+	glyph.style.cssText = "font-size:28px";
+	glyph.textContent = "⏳";
+	const heading = document.createElement("div");
+	heading.style.cssText = "font-weight:700;font-size:18px;margin:6px 0";
+	heading.textContent = `${mins} minutes on X today`;
+	const sub = document.createElement("div");
+	sub.style.cssText = "color:#94A3B8;margin-bottom:16px";
+	sub.textContent = `You set a ${state?.dailyLimitMin}-minute nudge. Good place to stop?`;
+	card.append(glyph, heading, sub);
 	const row = document.createElement("div");
 	row.style.cssText = "display:flex;gap:8px";
 	const btn = (label: string, primary: boolean, run: () => void) => {
 		const b = document.createElement("button");
+		b.type = "button";
 		b.textContent = label;
-		b.style.cssText = `flex:1;padding:10px;border-radius:999px;border:0;font:600 14px -apple-system,system-ui,sans-serif;cursor:pointer;${primary ? "background:#1d9bf0;color:#fff" : "background:#2f3336;color:#e7e9ea"}`;
+		b.style.cssText = `flex:1;padding:10px;border-radius:999px;border:0;font:600 14px -apple-system,system-ui,sans-serif;cursor:pointer;${primary ? "background:#2DD4BF;color:#042F2E" : "background:#16222D;color:#F1F5F9;box-shadow:inset 0 0 0 1px rgba(148,163,184,.22)"}`;
 		b.addEventListener("click", run);
 		row.append(b);
 		return b;
@@ -218,7 +237,7 @@ function showNudge(t: TimeToday): void {
 // ── Boot ─────────────────────────────────────────────────────────────────
 function apply(next: DeclutterState): void {
 	state = next;
-	applyDeclutter(next);
+	applyDeclutter(settings?.enabled === false ? DEFAULT_DECLUTTER() : next);
 	scheduleLabel();
 	if (next.dailyLimitMin > 0 && !tickTimer) tickTimer = setInterval(() => void tick(), 15_000);
 	if (next.dailyLimitMin <= 0 && tickTimer) {

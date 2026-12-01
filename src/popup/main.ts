@@ -477,13 +477,14 @@ async function renderReceipt(): Promise<void> {
 }
 
 $("copy-receipt").addEventListener("click", async () => {
-	await renderReceipt();
+	// Keep clipboard write synchronous with the click gesture so Safari/WebKit allows it.
+	const text = receiptText;
 	let ok = false;
 	try {
-		await navigator.clipboard.writeText(receiptText);
+		await navigator.clipboard.writeText(text);
 		ok = true;
 	} catch {
-		const ta = el("textarea", { value: receiptText });
+		const ta = el("textarea", { value: text });
 		ta.style.cssText = "position:fixed;opacity:0";
 		document.body.append(ta);
 		ta.select();

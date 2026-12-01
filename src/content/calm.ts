@@ -143,21 +143,29 @@ function h<K extends keyof HTMLElementTagNameMap>(
 	return n;
 }
 
-// Keep X's keyboard shortcuts (j/k/l, etc.) out while our surfaces are open.
-function isolateKeys(el: HTMLElement, onEscape: () => void): void {
-	el.addEventListener("keydown", (e) => {
-		if (e.key === "Escape") onEscape();
+// Capture-phase listener keeps X's shortcuts (j/k/l) out and Escape working even after clicking text.
+function bindOverlayKeys(onEscape: () => void): () => void {
+	const handler = (e: KeyboardEvent) => {
+		if (e.key === "Escape") {
+			e.preventDefault();
+			onEscape();
+		}
 		e.stopPropagation();
-	});
+	};
+	document.addEventListener("keydown", handler, true);
+	return () => document.removeEventListener("keydown", handler, true);
 }
 
 // ── Finite Feed pause ─────────────────────────────────────────────────────
 
 let shownPause: FinitePause | null = null;
+let unbindPauseKeys: (() => void) | null = null;
 
 const onFeed = () => isHome() || /^\/i\/lists\/\d+\/?$/.test(location.pathname);
 
 function hidePause(): void {
+	unbindPauseKeys?.();
+	unbindPauseKeys = null;
 	root?.querySelector(".pause-scrim")?.remove();
 	shownPause = null;
 }
@@ -212,7 +220,7 @@ export function showFinitePause(p: FinitePause): void {
 	const fine = h("div", "fine", "Finite Feed · Clearfeed");
 	card.append(orb, h("div", "kicker", "Finite Feed"), title, lede, count, actions, fine);
 	scrim.append(card);
-	isolateKeys(scrim, () => {}); // a pause is intentional: no Escape-to-skip
+	unbindPauseKeys = bindOverlayKeys(() => {}); // a pause is intentional: no Escape-to-skip
 	r.append(scrim);
 	done.focus();
 }
@@ -244,7 +252,7 @@ function extractThread(): { handle: string; posts: ThreadPost[] } | null {
 		const nameEl = a.querySelector<HTMLElement>(SEL.userName);
 		return {
 			id: postIdOf(a),
-			text: (textEl?.innerText || textEl?.textContent || "").trim(),
+			text: (textEl?.textContent || "").trim(),
 			name: (nameEl?.querySelector("span")?.textContent ?? "").trim(),
 			time: a.querySelector("time")?.getAttribute("datetime") ?? null,
 		};
@@ -258,7 +266,11 @@ function extractThread(): { handle: string; posts: ThreadPost[] } | null {
 	return { handle: op, posts: unique };
 }
 
+let unbindReaderKeys: (() => void) | null = null;
+
 function closeReader(): void {
+	unbindReaderKeys?.();
+	unbindReaderKeys = null;
 	root?.querySelector(".reader-scrim")?.remove();
 	document.documentElement.style.removeProperty("overflow");
 }
@@ -316,7 +328,7 @@ export function openReader(): void {
 	scrim.addEventListener("click", (e) => {
 		if (e.target === scrim) closeReader();
 	});
-	isolateKeys(scrim, closeReader);
+	unbindReaderKeys = bindOverlayKeys(closeReader);
 	r.append(scrim);
 	document.documentElement.style.overflow = "hidden";
 	close.focus();
@@ -365,7 +377,10 @@ export function initCalmUI(): void {
 		chrome.storage.onChanged.addListener((changes, area) => {
 			if (area !== "local" || !changes[SETTINGS_KEY]) return;
 			settings = sanitize(changes[SETTINGS_KEY].newValue);
-			if (!settings.enabled) hidePause();
+			if (!settings.enabled) {
+				hidePause();
+				closeReader();
+			}
 			renderReadPill();
 		});
 	} catch {

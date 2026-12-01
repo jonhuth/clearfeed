@@ -89,8 +89,12 @@ for (const [label, setting] of [
 		expect(run().visibility).toBe("hide");
 		expect(run({ inThread: true }).visibility).toBe("fold");
 		expect(run({ priorityReply: true }).visibility).toBe("show");
+		settings[setting] = "label";
+		expect(run().visibility).toBe("show");
+		expect(run().suppressed).toBe(false);
 		settings[setting] = "off";
 		expect(run().visibility).toBe("show");
+		expect(run().suppressed).toBe(true);
 		settings.localAiEnabled = false;
 		expect(run().verdict.signals).toEqual([]);
 		settings.localAiEnabled = true;

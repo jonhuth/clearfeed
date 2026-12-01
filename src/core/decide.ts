@@ -22,6 +22,8 @@ export interface Decision {
 	/** Set when hidden by your lists (muted word / account / block / country). */
 	listReason: string | null;
 	mutedWord: string | null;
+	/** True when the user chose "off" for this category, suppressing badges too. */
+	suppressed?: boolean;
 }
 
 export interface DecideInput {
@@ -127,6 +129,7 @@ export function decide(input: DecideInput, predict?: typeof inferLocalModel): De
 			...base,
 			visibility: cap(vis),
 			summary: `${LABEL_TEXT[verdict.label]} · ${flag}${at} · ${reason}`,
+			suppressed: action === "off",
 		};
 	}
 	return show();

@@ -75,6 +75,20 @@ xcrun safari-web-extension-converter "${EXT_DIR}" \
   --no-prompt \
   --no-open
 
+# Replace converter's upscaled 128px white-framed AppIcons with full-bleed 1024px artwork.
+SRC_ICON="${ROOT}/static/icons/icon1024.png"
+APPICON_DIR="$(find "${OUT_DIR}" -type d -name 'AppIcon.appiconset' | head -n 1 || true)"
+if [[ -f "${SRC_ICON}" && -n "${APPICON_DIR}" ]]; then
+  for png in "${APPICON_DIR}"/*.png; do
+    [[ -f "$png" ]] || continue
+    px="$(sips -g pixelWidth "$png" 2>/dev/null | awk '/pixelWidth:/{print $2}')"
+    if [[ -n "$px" && "$px" -gt 0 ]]; then
+      sips -z "$px" "$px" "${SRC_ICON}" --out "$png" >/dev/null
+    fi
+  done
+  echo "  app-icon: populated full-bleed Direction C artwork in ${APPICON_DIR}"
+fi
+
 echo
 echo "Done. Hands-off next (Mac):"
 echo "  export DEVELOPMENT_TEAM=XXXXXXXXXX   # once in shell profile"

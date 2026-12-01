@@ -213,7 +213,7 @@ function clusterSize(post: Post): number | undefined {
 	return entry.sizes.get(post.id);
 }
 
-const visible = new Set<HTMLElement>();
+const visible = new WeakSet<HTMLElement>();
 const io = new IntersectionObserver(
 	(entries) => {
 		for (const e of entries) {
@@ -251,7 +251,6 @@ function evaluate(el: HTMLElement): void {
 	const priority = isPriorityReply(post);
 	if (s.enabled && s.highSignalReplies && priority) el.dataset.cfPriority = "high";
 	else delete el.dataset.cfPriority;
-	observeViewedPost(el);
 	const d = decideFor(post, ref.postId);
 	if (post.id && d.visibility !== "show" && !filtered.has(post.id)) {
 		let counter: ReceiptCounter | undefined;
@@ -286,11 +285,12 @@ function evaluate(el: HTMLElement): void {
 			verdict: d.verdict,
 			muted: d.listReason === "muted" || d.listReason === "word" ? "muted" : null,
 			showFlag: s.enabled && s.showFlags,
-			showBadge: s.enabled,
+			showBadge: s.enabled && !d.suppressed,
 		},
 		(anchor) => showMenu(anchor, handle, d, post),
 	);
 	applyVisibility(el, d.visibility, d.summary, () => evaluate(el));
+	observeViewedPost(el);
 }
 
 function threadOf(): { focalId: string; convId: string } | null {
